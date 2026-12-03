@@ -222,8 +222,23 @@ export class GestionUsuarios {
 
   // --- Acciones sobre un usuario ---
 
+  /** "1 sesión abierta" / "N sesiones abiertas" para la tabla y la confirmación. */
+  protected textoSesiones(cantidad: number): string {
+    return cantidad === 1 ? '1 sesión abierta' : `${cantidad} sesiones abiertas`;
+  }
+
   protected aplicar(usuario: UsuarioGestion, accion: AccionUsuario): void {
     if (accion === 'desactivar' && !confirm(`¿Desactivar a ${usuario.usuario}? Se cerrarán sus sesiones abiertas.`)) {
+      return;
+    }
+    // S2-04: confirmación sin TOTP, igual que desactivar; queda en la auditoría.
+    if (
+      accion === 'cerrar-sesiones' &&
+      !confirm(
+        `¿Cerrar las sesiones de ${usuario.usuario} (${this.textoSesiones(usuario.sesiones_abiertas)})? ` +
+          'Deberá iniciar sesión otra vez en todos sus equipos.',
+      )
+    ) {
       return;
     }
     this.ocupado.set(usuario.id);
@@ -232,12 +247,13 @@ export class GestionUsuarios {
     this.administracion.aplicarAccionUsuario(usuario.id, accion).subscribe({
       next: (actualizado) => {
         this.reemplazarFila(actualizado);
-        const textos: Record<AccionUsuario, string> = {
-          activar: 'activado',
-          desactivar: 'desactivado',
-          desbloquear: 'desbloqueado',
+        const avisos: Record<AccionUsuario, string> = {
+          activar: `Usuario ${actualizado.usuario} activado.`,
+          desactivar: `Usuario ${actualizado.usuario} desactivado.`,
+          desbloquear: `Usuario ${actualizado.usuario} desbloqueado.`,
+          'cerrar-sesiones': `Se cerraron las sesiones de ${actualizado.usuario}.`,
         };
-        this.aviso.set(`Usuario ${actualizado.usuario} ${textos[accion]}.`);
+        this.aviso.set(avisos[accion]);
         this.ocupado.set(null);
       },
       error: (error: unknown) => {

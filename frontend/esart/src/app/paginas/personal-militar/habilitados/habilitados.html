@@ -1,154 +1,262 @@
-<div class="space-y-4">
-  <!-- Filtros -->
-  <section class="bg-white rounded-xl border border-gris-bordes p-5">
-    <form class="grid grid-cols-1 md:grid-cols-[220px_1fr_auto] gap-3 items-end" (ngSubmit)="buscar()">
-      <div class="space-y-1">
-        <label for="filtro-estado" class="block font-headline text-label-md text-azul-pizarra">Estado</label>
-        <select
-          id="filtro-estado"
-          name="estado"
-          [(ngModel)]="estado"
-          (ngModelChange)="buscar()"
-          class="w-full py-2.5 px-3 bg-white border border-gris-bordes rounded-sm text-body-md text-azul-pizarra focus:border-azul-institucional focus:ring-2 focus:ring-azul-institucional/20"
-        >
-          @for (opcion of opcionesEstado; track opcion.valor) {
-            <option [value]="opcion.valor">{{ opcion.texto }}</option>
-          }
-        </select>
-      </div>
-      <div class="space-y-1">
-        <label for="filtro-texto" class="block font-headline text-label-md text-azul-pizarra">Buscar</label>
-        <input
-          id="filtro-texto"
-          name="texto"
-          type="search"
-          maxlength="100"
-          [(ngModel)]="texto"
-          placeholder="Cédula, nombres o apellidos"
-          class="w-full py-2.5 px-3 bg-white border border-gris-bordes rounded-sm text-body-md text-azul-pizarra placeholder:text-azul-pizarra/40 focus:border-azul-institucional focus:ring-2 focus:ring-azul-institucional/20 outline-none"
-        />
-      </div>
-      <div class="flex gap-2">
+<!-- Diseño "Personal militar — maestro-detalle" de Stitch: listado a la izquierda, ficha del artillero a la derecha. -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+  <div class="xl:col-span-8 flex flex-col gap-3 min-w-0">
+    <section
+      class="bg-white rounded-2xl border border-gris-bordes/70 shadow-sm overflow-hidden"
+      aria-label="Listado de artilleros"
+    >
+      <!-- Filtros -->
+      <form
+        class="p-4 border-b border-gris-bordes/70 flex flex-wrap items-center gap-2"
+        (ngSubmit)="buscar()"
+      >
+        <div class="flex-1 min-w-[220px] relative">
+          <label for="filtro-texto" class="sr-only">Buscar por cédula, nombres o apellidos</label>
+          <span
+            class="material-symbols-outlined text-[18px] text-azul-pizarra/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+            >search</span
+          >
+          <input
+            id="filtro-texto"
+            name="texto"
+            type="search"
+            maxlength="100"
+            [(ngModel)]="texto"
+            placeholder="Buscar por cédula, nombres o apellidos"
+            class="w-full pl-9 pr-4 py-2 rounded-full bg-gris-claro border border-gris-bordes text-body-md text-azul-pizarra placeholder:text-azul-pizarra/50 outline-none focus:border-azul-institucional focus:ring-2 focus:ring-azul-institucional/20"
+          />
+        </div>
+        <div class="w-56">
+          <label for="filtro-estado" class="sr-only">Estado</label>
+          <select
+            id="filtro-estado"
+            name="estado"
+            [(ngModel)]="estado"
+            (ngModelChange)="buscar()"
+            class="w-full px-4 py-2 rounded-full bg-gris-claro border border-gris-bordes text-body-md text-azul-pizarra focus:border-azul-institucional focus:ring-2 focus:ring-azul-institucional/20"
+          >
+            @for (opcion of opcionesEstado; track opcion.valor) {
+              <option [value]="opcion.valor">Estado: {{ opcion.texto }}</option>
+            }
+          </select>
+        </div>
         <button
           type="submit"
-          class="inline-flex items-center gap-2 py-2.5 px-4 bg-azul-institucional hover:bg-[#1A8FB3] text-white rounded-sm font-headline text-label-lg focus:outline-none focus:ring-2 focus:ring-azul-institucional/40"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-azul-institucional text-white text-label-lg font-headline hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-azul-institucional/40"
         >
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span> Buscar
         </button>
         <button
           type="button"
           (click)="limpiarFiltros()"
-          class="py-2.5 px-4 border border-gris-bordes rounded-sm text-label-lg font-headline text-azul-pizarra hover:border-azul-institucional"
+          class="px-4 py-2 rounded-full border border-gris-bordes text-label-lg font-headline text-azul-pizarra hover:border-azul-institucional"
         >
           Limpiar
         </button>
+      </form>
+
+      @if (error(); as fallo) {
+        <div
+          class="m-4 p-4 bg-error/10 border border-error/40 rounded-xl flex items-start gap-3 text-body-md"
+          role="alert"
+        >
+          <span class="material-symbols-outlined text-error" aria-hidden="true">error</span>
+          <span>{{ fallo.mensaje }}</span>
+        </div>
+      }
+
+      <!-- Tabla -->
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left">
+          <thead class="bg-gris-claro border-b border-gris-bordes/70">
+            <tr class="h-9 text-label-md font-headline uppercase tracking-wider text-azul-pizarra/60">
+              <th scope="col" class="px-4 w-32">Cédula</th>
+              <th scope="col" class="px-4">Grado y nombre</th>
+              <th scope="col" class="px-4 w-32">Unidad</th>
+              <th scope="col" class="px-4 w-32">Estado</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gris-bordes/60">
+            @for (fila of datos()?.elementos ?? []; track fila.numero_documento) {
+              <tr
+                (click)="seleccionar(fila)"
+                class="h-11 cursor-pointer transition-colors"
+                [class]="
+                  fila.numero_documento === seleccionado()?.numero_documento
+                    ? 'bg-azul-hielo/70'
+                    : 'hover:bg-gris-claro/70'
+                "
+              >
+                <td class="px-4 font-plex-mono text-sm tabular-nums text-azul-pizarra/70 whitespace-nowrap">
+                  {{ fila.numero_documento }}
+                </td>
+                <td class="px-4 py-2">
+                  <div class="flex items-center gap-2.5">
+                    <span
+                      class="shrink-0 px-2 py-0.5 rounded-md bg-gris-claro text-azul-institucional text-label-md font-headline font-semibold"
+                      >{{ fila.grado }}</span
+                    >
+                    <button
+                      type="button"
+                      (click)="seleccionar(fila); $event.stopPropagation()"
+                      [attr.aria-pressed]="fila.numero_documento === seleccionado()?.numero_documento"
+                      class="text-left text-body-md font-semibold text-negro-institucional hover:text-azul-institucional focus:outline-none focus-visible:underline"
+                      [class.opacity-60]="!fila.activo"
+                    >
+                      {{ fila.nombre_completo }}
+                    </button>
+                  </div>
+                </td>
+                <td class="px-4 text-body-md text-azul-pizarra whitespace-nowrap">
+                  {{ fila.unidad_militar_sigla ?? '—' }}
+                </td>
+                <td class="px-4"><esart-insignia-estado [estado]="fila.resultado" /></td>
+              </tr>
+            } @empty {
+              @if (!cargando()) {
+                <tr>
+                  <td colspan="4" class="py-10 px-4 text-center text-body-md text-azul-pizarra/60">
+                    No hay artilleros que coincidan con los filtros.
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
       </div>
-    </form>
-  </section>
+    </section>
 
-  @if (error(); as fallo) {
-    <div class="p-4 bg-error/10 border border-error/40 rounded-lg flex items-start gap-3 text-body-md" role="alert">
-      <span class="material-symbols-outlined text-error" aria-hidden="true">error</span>
-      <span>{{ fallo.mensaje }}</span>
-    </div>
-  }
-
-  <!-- Tabla -->
-  <section class="bg-white rounded-xl border border-gris-bordes overflow-hidden">
-    <div class="px-5 py-3 border-b border-gris-bordes flex items-center justify-between">
-      <h2 class="font-headline text-title-lg text-negro-institucional">Artilleros</h2>
-      <span class="text-xs text-azul-pizarra/60" aria-live="polite">
+    <!-- Paginación -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <span class="font-plex-mono text-sm tabular-nums text-azul-pizarra/70" aria-live="polite">
         @if (cargando()) {
           Consultando…
         } @else if (datos(); as pagina) {
-          {{ pagina.total_elementos }} resultado(s)
+          {{ rangoVisible() }} · {{ pagina.total_elementos }} resultado(s)
         }
       </span>
-    </div>
-    <div class="overflow-x-auto">
-      <table class="w-full text-body-md">
-        <thead class="bg-gris-claro">
-          <tr class="text-left text-label-md font-headline text-azul-pizarra/70">
-            <th class="py-2.5 px-4">Cédula</th>
-            <th class="py-2.5 px-4">Grado</th>
-            <th class="py-2.5 px-4">Nombre</th>
-            <th class="py-2.5 px-4">Unidad</th>
-            <th class="py-2.5 px-4">Resultado</th>
-            <th class="py-2.5 px-4">Curso</th>
-            <th class="py-2.5 px-4">Reentrenamiento</th>
-            <th class="py-2.5 px-4"><span class="sr-only">Acciones</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (fila of datos()?.elementos ?? []; track fila.numero_documento) {
-            <tr class="border-t border-gris-bordes/70 align-top hover:bg-azul-hielo/30">
-              <td class="py-2.5 px-4 font-code text-code-md whitespace-nowrap">{{ fila.numero_documento }}</td>
-              <td class="py-2.5 px-4">{{ fila.grado }}</td>
-              <td class="py-2.5 px-4">
-                <span class="font-semibold text-negro-institucional">{{ fila.nombre_completo }}</span>
-                @if (!fila.activo) {
-                  <span class="block text-xs text-error">Inactivo</span>
-                }
-                @for (motivo of fila.motivos; track motivo) {
-                  <span class="block text-xs text-azul-pizarra/70">• {{ motivo }}</span>
-                }
-              </td>
-              <td class="py-2.5 px-4 whitespace-nowrap">{{ fila.unidad_militar_sigla ?? '—' }}</td>
-              <td class="py-2.5 px-4"><esart-insignia-estado [estado]="fila.resultado" /></td>
-              <td class="py-2.5 px-4">{{ fila.curso_habilitante ?? '—' }}</td>
-              <td class="py-2.5 px-4 whitespace-nowrap">
-                <esart-insignia-estado [estado]="fila.estado_reentrenamiento" />
-                @if (fila.reentrenamiento_vence) {
-                  <span class="block text-xs text-azul-pizarra/60 mt-0.5">Vence {{ fecha(fila.reentrenamiento_vence) }}</span>
-                }
-              </td>
-              <td class="py-2.5 px-4">
-                <a
-                  routerLink="/personal/verificar"
-                  [queryParams]="{ cedula: fila.numero_documento }"
-                  [attr.aria-label]="'Ver detalle de ' + fila.nombre_completo"
-                  class="inline-flex items-center gap-1 text-azul-institucional text-xs font-semibold hover:underline"
-                >
-                  Detalle <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
-                </a>
-              </td>
-            </tr>
-          } @empty {
-            @if (!cargando()) {
-              <tr>
-                <td colspan="8" class="py-8 px-4 text-center text-azul-pizarra/60">
-                  No hay artilleros que coincidan con los filtros.
-                </td>
-              </tr>
-            }
-          }
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Paginación -->
-    @if (datos(); as pagina) {
-      @if (pagina.total_paginas > 1) {
-        <nav class="px-5 py-3 border-t border-gris-bordes flex items-center justify-between text-body-md" aria-label="Paginación">
-          <button
-            type="button"
-            (click)="irAPagina(pagina.pagina - 1)"
-            [disabled]="pagina.pagina <= 1 || cargando()"
-            class="py-1.5 px-3 border border-gris-bordes rounded-sm disabled:opacity-50"
-          >
-            Anterior
-          </button>
-          <span>Página {{ pagina.pagina }} de {{ pagina.total_paginas }}</span>
-          <button
-            type="button"
-            (click)="irAPagina(pagina.pagina + 1)"
-            [disabled]="pagina.pagina >= pagina.total_paginas || cargando()"
-            class="py-1.5 px-3 border border-gris-bordes rounded-sm disabled:opacity-50"
-          >
-            Siguiente
-          </button>
-        </nav>
+      @if (datos(); as pagina) {
+        @if (pagina.total_paginas > 1) {
+          <nav class="flex items-center gap-2" aria-label="Paginación">
+            <button
+              type="button"
+              (click)="irAPagina(pagina.pagina - 1)"
+              [disabled]="pagina.pagina <= 1 || cargando()"
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-gris-bordes text-label-md font-headline text-azul-pizarra hover:border-azul-institucional disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_left</span>
+              Anterior
+            </button>
+            <span class="text-label-md text-azul-pizarra/70">Página {{ pagina.pagina }} de {{ pagina.total_paginas }}</span>
+            <button
+              type="button"
+              (click)="irAPagina(pagina.pagina + 1)"
+              [disabled]="pagina.pagina >= pagina.total_paginas || cargando()"
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-gris-bordes text-label-md font-headline text-azul-pizarra hover:border-azul-institucional disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Siguiente
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+            </button>
+          </nav>
+        }
       }
+    </div>
+  </div>
+
+  <!-- Ficha del artillero seleccionado -->
+  <aside
+    class="xl:col-span-4 xl:sticky xl:top-20 bg-white rounded-2xl border border-gris-bordes/70 shadow-sm p-5 flex flex-col gap-4"
+    aria-label="Ficha del artillero"
+  >
+    @if (seleccionado(); as artillero) {
+      <div class="flex items-center gap-4">
+        <div
+          class="w-16 h-16 shrink-0 rounded-2xl bg-barra text-sobre-barra flex items-center justify-center font-headline font-bold text-xl"
+          aria-hidden="true"
+        >
+          {{ iniciales(artillero.nombre_completo) }}
+        </div>
+        <div class="min-w-0">
+          <span
+            class="px-2 py-0.5 rounded-md bg-gris-claro text-azul-institucional text-label-md font-headline font-semibold"
+            >{{ artillero.grado }}</span
+          >
+          <h2 class="mt-1 font-headline font-semibold text-title-lg text-negro-institucional truncate">
+            {{ artillero.nombre_completo }}
+          </h2>
+          <p class="font-plex-mono text-sm tabular-nums text-azul-pizarra/70">C.C. {{ artillero.numero_documento }}</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-3 border-t border-gris-bordes/60">
+        <div class="rounded-xl bg-gris-claro p-3 flex flex-col gap-1">
+          <span class="text-label-md text-azul-pizarra/60">Unidad</span>
+          <span class="text-body-md font-semibold text-negro-institucional">{{
+            artillero.unidad_militar_sigla ?? '—'
+          }}</span>
+        </div>
+        <div class="rounded-xl bg-gris-claro p-3 flex flex-col gap-1">
+          <span class="text-label-md text-azul-pizarra/60">Habilitación</span>
+          <span
+            class="text-body-md font-semibold"
+            [class]="artillero.resultado === 'APTO' ? 'text-success' : 'text-error'"
+            >{{ artillero.resultado === 'APTO' ? 'Habilitado' : 'No habilitado' }}</span
+          >
+        </div>
+        <div class="rounded-xl bg-gris-claro p-3 flex flex-col gap-1">
+          <span class="text-label-md text-azul-pizarra/60">Situación</span>
+          <span class="text-body-md font-semibold text-negro-institucional">{{
+            artillero.activo ? 'Activo' : 'Inactivo'
+          }}</span>
+        </div>
+        <div class="rounded-xl bg-gris-claro p-3 flex flex-col gap-1">
+          <span class="text-label-md text-azul-pizarra/60">Reentrenamiento</span>
+          <esart-insignia-estado [estado]="artillero.estado_reentrenamiento" />
+          @if (artillero.reentrenamiento_vence) {
+            <span class="text-xs text-azul-pizarra/60">Vence {{ fecha(artillero.reentrenamiento_vence) }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-1 pt-3 border-t border-gris-bordes/60">
+        <span class="text-label-md text-azul-pizarra/60">Curso habilitante</span>
+        <span class="text-body-md font-medium text-negro-institucional">{{
+          artillero.curso_habilitante ?? 'Sin curso habilitante'
+        }}</span>
+      </div>
+
+      @if (artillero.motivos.length) {
+        <div class="flex flex-col gap-1.5 pt-3 border-t border-gris-bordes/60">
+          <span class="text-label-md text-azul-pizarra/60">Motivos</span>
+          <ul class="space-y-1">
+            @for (motivo of artillero.motivos; track motivo) {
+              <li class="flex items-start gap-1.5 text-body-md text-error">
+                <span class="material-symbols-outlined text-[16px] mt-0.5" aria-hidden="true">cancel</span>
+                <span>{{ motivo }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
+      <a
+        routerLink="/personal/verificar"
+        [queryParams]="{ cedula: artillero.numero_documento }"
+        class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-azul-institucional text-white text-label-lg font-headline hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-azul-institucional/40"
+      >
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+        Ver verificación e historial
+      </a>
+    } @else {
+      <div class="py-8 text-center text-body-md text-azul-pizarra/60">
+        <span class="material-symbols-outlined text-[32px] block mb-2" aria-hidden="true">badge</span>
+        @if (cargando()) {
+          Consultando…
+        } @else {
+          Seleccione un artillero del listado para ver su ficha.
+        }
+      </div>
     }
-  </section>
+  </aside>
 </div>

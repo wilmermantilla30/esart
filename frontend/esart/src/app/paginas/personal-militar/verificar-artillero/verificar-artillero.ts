@@ -20,9 +20,20 @@ export const PARAMETRO_CEDULA = 'cedula';
 /** Cédula escrita por el usuario: dígitos, con puntos, espacios o guiones opcionales. */
 const PATRON_CEDULA = /^[\d.\s-]{5,20}$/;
 
+/** Iniciales para el recuadro de la ficha: primera letra de las dos primeras palabras del nombre. */
+export function inicialesDeNombre(nombre: string): string {
+  return nombre
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((parte) => parte[0]!.toUpperCase())
+    .join('');
+}
+
 /**
  * Verificar artillero (componente PERSONAL_VERIFICAR): consulta por cédula y muestra
  * APTO / NO APTO con el detalle de cada criterio, sus cursos y sus reentrenamientos.
+ * Diseño de Stitch "Verificar artillero" (habilitado y no habilitado, claro y oscuro).
  *
  * Desde la ficha se genera un documento PDF (diploma, oficio remisorio o certificación): el
  * backend lo arma con ReportLab mediante su script maestro (aplicacion/reportes/maestro.py).
@@ -141,6 +152,9 @@ export class VerificarArtillero {
       replaceUrl: true,
     });
   }
+
+  /** Iniciales del nombre para la ficha (la API no entrega fotografía). */
+  protected readonly iniciales = inicialesDeNombre;
 
   /** Fecha AAAA-MM-DD del backend en formato legible (16-nov-2027), sin desfase por zona horaria. */
   protected fecha(valor: string | null): string {

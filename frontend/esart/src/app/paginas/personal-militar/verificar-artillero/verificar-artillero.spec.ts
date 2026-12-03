@@ -76,6 +76,28 @@ describe('VerificarArtillero', () => {
     expect(pagina.textContent).toContain('SIM-CERT-9900000004');
   });
 
+  it('muestra HABILITADO con las iniciales cuando es APTO', async () => {
+    await verificar('9.900.000.004');
+    backend.expectOne('/api/verificar/artillero/9.900.000.004').flush(APTO_POR_VENCER);
+    await fixture.whenStable();
+    expect(pagina.textContent).toContain('HABILITADO');
+    expect(pagina.textContent).not.toContain('NO HABILITADO');
+    expect(pagina.textContent).toContain('DC');
+  });
+
+  it('muestra NO HABILITADO con los motivos del servidor', async () => {
+    await verificar('9.900.000.004');
+    backend.expectOne('/api/verificar/artillero/9.900.000.004').flush({
+      ...APTO_POR_VENCER,
+      resultado: 'NO_APTO',
+      motivos: ['Reprobó Topografía (2,80) en CAPINTE 2025'],
+      alerta: null,
+    });
+    await fixture.whenStable();
+    expect(pagina.textContent).toContain('NO HABILITADO');
+    expect(pagina.textContent).toContain('Reprobó Topografía (2,80) en CAPINTE 2025');
+  });
+
   it('muestra el mensaje del servidor si no existe el militar', async () => {
     await verificar('1111111111');
     backend

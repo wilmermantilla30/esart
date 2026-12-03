@@ -38,12 +38,12 @@ interface Indicador {
           <a
             routerLink="/personal/habilitados"
             [queryParams]="indicador.filtro ? { estado: indicador.filtro } : {}"
-            class="block bg-white rounded-xl border border-gris-bordes p-4 hover:border-azul-institucional transition-colors focus:outline-none focus:ring-2 focus:ring-azul-institucional/40"
+            class="block bg-white rounded-2xl border border-gris-bordes/70 shadow-sm p-4 hover:border-azul-institucional transition-colors focus:outline-none focus:ring-2 focus:ring-azul-institucional/40"
           >
             <ng-container *ngTemplateOutlet="tarjeta; context: { $implicit: indicador }" />
           </a>
         } @else {
-          <article class="bg-white rounded-xl border border-gris-bordes p-4">
+          <article class="bg-white rounded-2xl border border-gris-bordes/70 shadow-sm p-4">
             <ng-container *ngTemplateOutlet="tarjeta; context: { $implicit: indicador }" />
           </article>
         }
@@ -61,7 +61,7 @@ interface Indicador {
           indicador.icono
         }}</span>
       </div>
-      <div class="mt-2 font-headline font-bold text-display-md text-negro-institucional">{{ indicador.valor }}</div>
+      <div class="mt-2 font-plex-mono font-medium text-display-md tabular-nums text-negro-institucional">{{ indicador.valor }}</div>
       <span class="text-xs text-azul-pizarra/60">{{ indicador.ayuda }}</span>
     </ng-template>
   `,

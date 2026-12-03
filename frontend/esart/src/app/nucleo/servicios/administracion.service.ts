@@ -17,7 +17,7 @@ import {
 import { ClienteApiService } from './cliente-api.service';
 
 /** Acciones sobre un usuario existente (POST /administracion/usuarios/{id}/{accion}). */
-export type AccionUsuario = 'activar' | 'desactivar' | 'desbloquear';
+export type AccionUsuario = 'activar' | 'desactivar' | 'desbloquear' | 'cerrar-sesiones';
 
 /**
  * Administración: malla de permisos, gestión de usuarios y consulta de auditoría. Las reglas de protección

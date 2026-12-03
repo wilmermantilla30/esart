@@ -95,6 +95,13 @@ export function aniosDelSelector(disponibles: number[], anioPresente: number): n
   return Array.from({ length: desde - hasta + 1 }, (_, posicion) => desde - posicion);
 }
 
+/** Saludo según la hora local: mañana (hasta las 12), tarde (hasta las 19) o noche. */
+export function saludoSegunHora(hora: number): string {
+  if (hora < 12) return 'Buenos días';
+  if (hora < 19) return 'Buenas tardes';
+  return 'Buenas noches';
+}
+
 /** Información del cuadro emergente que acompaña al puntero sobre una gráfica. */
 interface CuadroEmergente {
   titulo: string;
@@ -114,7 +121,9 @@ const PORCION_MAXIMA_ESCALA = 0.4;
  * - Indicadores: cursos en curso hoy, cursos y alumnos del período, egresados y habilitación.
  * - Seguimiento de los cursos en curso con su avance por fechas.
  * - Gráficas: cursos por año y semestre, género por curso y mapa de calor de grados por curso.
- * - Accesos directos a los módulos permitidos.
+ * - Accesos rápidos a los módulos permitidos, junto al seguimiento.
+ *
+ * Diseño "Panel principal" de Stitch (claro y oscuro).
  */
 @Component({
   selector: 'esart-panel-principal',
@@ -130,6 +139,10 @@ export class PanelPrincipal {
   protected readonly iconoDeComponente = iconoDeComponente;
   protected readonly estados = ESTADOS_CURSO;
   protected readonly alturaBarrasAnio = ALTURA_BARRAS_ANIO;
+
+  /** Fecha y saludo del encabezado (se toman al abrir el panel). */
+  protected readonly ahora = new Date();
+  protected readonly saludo = signal(saludoSegunHora(this.ahora.getHours()));
 
   /** Accesos directos: todos los módulos del menú menos el propio panel. */
   protected readonly accesos = computed(() =>

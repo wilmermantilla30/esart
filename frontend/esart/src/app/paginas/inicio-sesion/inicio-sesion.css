@@ -1,0 +1,66 @@
+/*
+ * Animaciones del inicio de sesión (diseños "Bienvenida" y "Editorial con tarjeta derecha" de Stitch).
+ * Quien pide menos movimiento en su sistema no las ve: styles.css las anula de forma global.
+ */
+
+/* Acercamiento lento de la fotografía de fondo. */
+@keyframes respiro {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06);
+  }
+}
+
+/* Giro del anillo punteado alrededor del escudo. */
+@keyframes orbita {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Barra azul que se estira y se encoge bajo el escudo. */
+@keyframes telemetria {
+  0%,
+  100% {
+    transform: scaleX(0.25);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+/* Entrada suave del contenido al cambiar de pantalla. */
+@keyframes entrada {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.inicio-respiro {
+  animation: respiro 22s ease-in-out infinite alternate;
+}
+
+.inicio-orbita {
+  animation: orbita 48s linear infinite;
+}
+
+.inicio-telemetria {
+  animation: telemetria 3.6s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.inicio-entrada {
+  animation: entrada 0.5s ease-out both;
+}

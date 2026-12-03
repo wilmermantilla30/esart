@@ -23,50 +23,52 @@ const CODIGO_MODULO = 'PERSONAL_MILITAR';
   selector: 'esart-personal-militar',
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
   template: `
-    <div class="space-y-4">
-      <div>
-        <h1 class="font-headline font-bold text-headline-md text-negro-institucional">
-          Personal militar
-        </h1>
-        <p class="text-body-md text-azul-pizarra/70">
-          Verificación de habilitación y registro del personal artillero.
-        </p>
-      </div>
+    <div class="space-y-5">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 class="font-headline font-bold text-headline-md text-negro-institucional">
+            Personal militar
+          </h1>
+          <p class="text-body-md text-azul-pizarra/70">
+            Verificación de habilitación y registro del personal artillero.
+          </p>
+        </div>
 
-      <!-- Pestañas del módulo -->
-      <nav
-        class="bg-white rounded-xl border border-gris-bordes p-1.5 flex gap-1 overflow-x-auto"
-        aria-label="Secciones de Personal militar"
-      >
-        @for (pestana of pestanas(); track pestana.ruta) {
-          @if (pestana.codigo === 'PERSONAL_CARGUE_EXCEL') {
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              aria-controls="excel-importacion"
-              (click)="abrirCargue(pestana.ruta)"
-              class="shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-label-lg font-headline bg-azul-hielo text-azul-pizarra border border-azul-claro/40 hover:bg-green-100 transition-colors duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-azul-institucional/40"
-            >
-              <span class="material-symbols-outlined text-[18px]" aria-hidden="true"
-                >upload_file</span
+        <!-- Pestañas del módulo -->
+        <nav
+          class="bg-white rounded-full border border-gris-bordes/70 shadow-sm p-1 flex gap-1 overflow-x-auto max-w-full"
+          aria-label="Secciones de Personal militar"
+        >
+          @for (pestana of pestanas(); track pestana.ruta) {
+            @if (pestana.codigo === 'PERSONAL_CARGUE_EXCEL') {
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-controls="excel-importacion"
+                (click)="abrirCargue(pestana.ruta)"
+                class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-label-lg font-headline text-azul-pizarra border border-gris-bordes hover:border-azul-institucional transition-colors duration-150 cursor-pointer focus:outline-none focus:ring-2 focus:ring-azul-institucional/40"
               >
-              Cargue masivo por Excel
-            </button>
-          } @else {
-            <a
-              [routerLink]="pestana.ruta"
-              routerLinkActive="bg-azul-institucional text-white shadow-sm"
-              [routerLinkActiveOptions]="opcionesPestanaActiva"
-              class="shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-label-lg font-headline text-azul-pizarra hover:bg-azul-hielo transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-azul-institucional/40"
-            >
-              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{
-                pestana.icono
-              }}</span>
-              <span>{{ pestana.nombre }}</span>
-            </a>
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true"
+                  >upload_file</span
+                >
+                Cargue masivo por Excel
+              </button>
+            } @else {
+              <a
+                [routerLink]="pestana.ruta"
+                routerLinkActive="!bg-barra !text-sobre-barra shadow-sm"
+                [routerLinkActiveOptions]="opcionesPestanaActiva"
+                class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-label-lg font-headline text-azul-pizarra hover:bg-gris-claro transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-azul-institucional/40"
+              >
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{
+                  pestana.icono
+                }}</span>
+                <span>{{ pestana.nombre }}</span>
+              </a>
+            }
           }
-        }
-      </nav>
+        </nav>
+      </div>
 
       <router-outlet
         #contenido="outlet"

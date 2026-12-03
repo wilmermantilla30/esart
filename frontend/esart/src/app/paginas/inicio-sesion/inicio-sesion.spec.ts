@@ -11,9 +11,21 @@ describe('InicioSesion', () => {
   let backend: HttpTestingController;
   let navegarPorUrl: ReturnType<typeof vi.fn>;
 
+  /** Botón de la bienvenida que muestra el formulario (no existe si la bienvenida se saltó). */
+  function botonIngresarAlPortal() {
+    return Array.from(pagina.querySelectorAll('button')).find((boton) =>
+      boton.textContent?.includes('Ingresar al portal'),
+    );
+  }
+
+  /**
+   * Crea la página, responde el estado de bloqueo y la salud del sistema y, salvo que se pida
+   * quedarse en ella, pasa de la bienvenida al formulario.
+   */
   async function crearPagina(
     parametros: Record<string, string> = {},
     estado: Record<string, unknown> = { bloqueado: false },
+    { quedarseEnBienvenida = false, saludDisponible = true } = {},
   ) {
     navegarPorUrl = vi.fn().mockResolvedValue(true);
     TestBed.configureTestingModule({
@@ -32,7 +44,19 @@ describe('InicioSesion', () => {
     backend = TestBed.inject(HttpTestingController);
     pagina = fixture.nativeElement as HTMLElement;
     backend.expectOne('/api/auth/bloqueo').flush(estado);
+    const salud = backend.expectOne('/api/salud');
+    if (saludDisponible) salud.flush({ estado: 'ok', base_datos: 'ok' });
+    else
+      salud.flush(
+        { estado: 'degradado', base_datos: 'error' },
+        { status: 503, statusText: 'Service Unavailable' },
+      );
     await fixture.whenStable();
+    const boton = botonIngresarAlPortal();
+    if (boton && !quedarseEnBienvenida) {
+      boton.click();
+      await fixture.whenStable();
+    }
   }
 
   function escribir(selector: string, valor: string) {
@@ -313,6 +337,51 @@ describe('InicioSesion', () => {
     expect(pagina.querySelector('label[for="contrasena"]')?.textContent).toContain('Contraseña');
     expect(pagina.textContent).not.toContain('Olvidó su contraseña');
     expect(pagina.textContent).not.toContain('Recordar equipo');
+    expect(pagina.textContent).not.toContain('Recordar sesión');
+  });
+
+  it('muestra primero la bienvenida y el botón abre el formulario', async () => {
+    await crearPagina({}, { bloqueado: false }, { quedarseEnBienvenida: true });
+    expect(pagina.textContent).toContain('Bienvenido a la plataforma ESART');
+    expect(pagina.querySelector('form')).toBeNull();
+    botonIngresarAlPortal()!.click();
+    await fixture.whenStable();
+    expect(pagina.querySelector('form')).not.toBeNull();
+    expect(pagina.textContent).toContain('Acceso al sistema');
+    expect(botonIngresarAlPortal()).toBeUndefined();
+  });
+
+  it('salta la bienvenida si la sesión expiró o hay un bloqueo, pero no por volver', async () => {
+    await crearPagina({ motivo: 'sesion-expirada' }, { bloqueado: false }, { quedarseEnBienvenida: true });
+    expect(pagina.querySelector('form')).not.toBeNull();
+    backend.verify();
+    TestBed.resetTestingModule();
+
+    await crearPagina({ volver: '/dashboard' }, { bloqueado: false }, { quedarseEnBienvenida: true });
+    expect(pagina.querySelector('form')).toBeNull();
+    expect(botonIngresarAlPortal()).toBeTruthy();
+    backend.verify();
+    TestBed.resetTestingModule();
+
+    await crearPagina(
+      {},
+      { bloqueado: true, bloqueado_hasta: new Date(Date.now() + 60_000).toISOString() },
+      { quedarseEnBienvenida: true },
+    );
+    expect(pagina.querySelector('form')).not.toBeNull();
+    fixture.destroy();
+  });
+
+  it('el indicador CEMIL refleja la salud del sistema', async () => {
+    await crearPagina();
+    expect(pagina.querySelector('header [role="status"]')?.textContent).toContain('CEMIL conectado');
+    backend.verify();
+    TestBed.resetTestingModule();
+
+    await crearPagina({}, { bloqueado: false }, { saludDisponible: false });
+    expect(pagina.querySelector('header [role="status"]')?.textContent).toContain(
+      'CEMIL sin conexión',
+    );
   });
 
   it('no envía nada si faltan datos y muestra los errores de los campos', async () => {
