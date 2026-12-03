@@ -114,7 +114,8 @@ def test_relaciones_bigint_y_usuarios_sin_rol_id_inventado():
 
 def test_historial_operativo_unico_y_sin_stamp():
     script = ScriptDirectory.from_config(Config(str(RAIZ / "alembic.ini")))
-    assert script.get_heads() == ["p0026_campana_capinte"]
+    assert script.get_heads() == ["p0027_cerrar_sesiones"]
+    assert script.get_revision("p0027_cerrar_sesiones").down_revision == "p0026_campana_capinte"
     assert script.get_revision("p0026_campana_capinte").down_revision == "p0025_resultados_curso"
     assert script.get_revision("p0025_resultados_curso").down_revision == "p0024_habilitacion_consejo"
     assert script.get_revision("p0024_habilitacion_consejo").down_revision == "p0023_revision_notas"

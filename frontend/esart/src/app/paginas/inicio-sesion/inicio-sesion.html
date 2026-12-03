@@ -1,87 +1,158 @@
-<div class="min-h-screen flex flex-col">
-  <esart-encabezado-institucional>
-    <div class="flex items-center gap-2 text-xs font-semibold text-azul-institucional">
-      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">verified_user</span>
-      <span class="hidden sm:inline">Entorno Militar de Acceso Controlado</span>
-    </div>
-  </esart-encabezado-institucional>
+<!--
+  Inicio de sesión con los diseños de Stitch "Bienvenida" y "Editorial con tarjeta derecha".
+  Primero se ve la bienvenida; el botón "Ingresar al portal" muestra el formulario en la misma ruta.
+-->
+<div
+  class="relative min-h-screen overflow-hidden flex flex-col justify-between gap-6 bg-noche-fondo p-4 sm:p-6 font-plex text-noche-texto"
+>
+  <!-- Fotografía de la Escuela de fondo, con un acercamiento lento, y velo oscuro encima -->
+  <img
+    src="/imagenes/escuela.jpg"
+    alt=""
+    aria-hidden="true"
+    class="inicio-respiro absolute inset-0 w-full h-full object-cover opacity-50 pointer-events-none"
+  />
+  <div class="absolute inset-0 bg-noche-fondo/70" aria-hidden="true"></div>
 
-  <!-- Contenedor central: tarjeta de acceso institucional -->
-  <main class="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-8">
-    <div
-      class="w-full max-w-4xl bg-white rounded-xl border border-gris-bordes shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-12"
+  <!-- Cabecera: indicador de conexión con el servidor (consulta GET /api/salud) -->
+  <header class="relative z-10 flex items-center justify-end">
+    <span
+      role="status"
+      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold tracking-wide"
+      [class]="clasesIndicadorConexion()"
     >
-      <!-- Columna izquierda: contexto institucional (la foto de la Escuela se agregará después) -->
+      <span
+        class="w-2 h-2 rounded-full bg-current"
+        [class.animate-pulse]="estadoConexion() !== 'sin-conexion'"
+        aria-hidden="true"
+      ></span>
+      <span>{{ textoIndicadorConexion() }}</span>
+    </span>
+  </header>
 
-      <!-- Columna izquierda: contexto institucional -->
-      <section
-        class="md:col-span-5 bg-azul-pizarra bg-[url('/imagenes/escuela.jpg')] bg-cover bg-center bg-no-repeat text-white p-6 md:p-8 flex flex-col justify-between relative overflow-hidden"
-        aria-label="Escuela de Artillería"
+  @if (mostrarBienvenida()) {
+    <!-- Pantalla de bienvenida: escudo con anillo y acceso al formulario -->
+    <main
+      class="inicio-entrada relative z-10 my-auto flex flex-col items-center justify-center gap-5 py-6 text-center"
+    >
+      <span
+        class="font-cinzel text-[22px] font-semibold uppercase tracking-[0.3em] text-noche-texto-claro"
+        >ESART</span
       >
-        <!-- Degradado sobre la fotografía -->
-        <div
-          class="absolute inset-0 bg-gradient-to-t from-azul-pizarra via-azul-pizarra/80 to-azul-pizarra/40"
+
+      <!-- Escudo institucional con un anillo punteado que gira despacio -->
+      <div class="relative flex items-center justify-center size-64 sm:size-80">
+        <svg
+          class="inicio-orbita absolute inset-0 size-full text-azul-institucional/35 pointer-events-none"
+          viewBox="0 0 320 320"
+          fill="none"
           aria-hidden="true"
-        ></div>
+        >
+          <circle
+            cx="160"
+            cy="160"
+            r="152"
+            stroke="currentColor"
+            stroke-width="1.25"
+            stroke-dasharray="6 8"
+          />
+          <circle
+            cx="160"
+            cy="160"
+            r="138"
+            stroke="currentColor"
+            stroke-width="1"
+            stroke-opacity="0.4"
+          />
+        </svg>
+        <img
+          src="/imagenes/escudo-esart-transparente.png"
+          alt="Escudo de la Escuela de Artillería"
+          class="relative z-10 h-48 sm:h-64 w-auto object-contain drop-shadow-md"
+        />
+      </div>
 
-        <!-- Contenido institucional -->
-        <div class="relative z-10">
-          <!-- Plataforma oficial -->
-          <div
-            class="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-white/10 text-azul-claro text-[11px] font-headline font-semibold uppercase tracking-wider mb-4 md:mb-6 border border-white/15"
+      <div class="inicio-telemetria h-1 w-32 rounded-full bg-azul-institucional" aria-hidden="true"></div>
+
+      <div class="flex max-w-xl flex-col items-center gap-2">
+        <h1
+          class="text-[2rem] sm:text-[2.5rem] leading-tight font-semibold tracking-tight text-balance text-noche-texto-claro"
+        >
+          Bienvenido a la plataforma ESART
+        </h1>
+        <p class="text-base font-semibold text-pretty text-noche-texto-suave">
+          Control académico, actas de cierre de curso y certificación oficial de artilleros en
+          línea con el Centro de Educación Militar.
+        </p>
+      </div>
+
+      <div class="flex flex-col items-center gap-3 pt-2">
+        <button
+          type="button"
+          (click)="mostrarFormulario()"
+          class="inline-flex items-center justify-center gap-2 px-10 py-3.5 rounded-full bg-noche-primario text-noche-sobre-primario text-lg font-semibold shadow-lg hover:opacity-90 transition-opacity duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-azul-institucional focus-visible:ring-offset-2 focus-visible:ring-offset-noche-fondo"
+        >
+          <span>Ingresar al portal</span>
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
+        </button>
+        <div class="inline-flex items-center gap-2 text-noche-texto-suave">
+          <span class="material-symbols-outlined text-[16px] text-azul-institucional" aria-hidden="true"
+            >verified_user</span
           >
-            <span class="w-2 h-2 rounded-full bg-azul-institucional" aria-hidden="true"></span>
-            Plataforma Oficial
-          </div>
-
-          <!-- Escudo y nombre institucional -->
-          <div class="flex items-center gap-4 md:block md:mb-4">
-            <img
-              src="/imagenes/escudo-esart.png"
-              alt="Escudo de la Escuela de Artillería"
-              class="block mx-auto h-20 md:h-28 w-auto object-contain drop-shadow-xl bg-white/10 backdrop-blur-sm p-2 rounded-lg border border-white/20 shadow-lg shadow-black/30 md:mb-4"
-            />
-
-            <div>
-              <p class="font-headline font-bold text-headline-md text-white tracking-tight">
-                ESCUELA DE ARTILLERÍA
-              </p>
-
-              <p class="text-body-sm text-azul-claro font-medium italic mt-0.5">
-                “General Carlos Julio Gil Colorado”
-              </p>
-            </div>
-          </div>
-
-          <!-- Descripción -->
-          <p class="hidden md:block text-xs text-white/80 leading-relaxed mt-4">
-            Verificación de habilitación de artilleros: consulte en tiempo real si un artillero está
-            APTO o NO APTO y el detalle de cada criterio.
-          </p>
+          <span class="text-xs">Entorno institucional verificado • Acceso restringido</span>
         </div>
+      </div>
+    </main>
+  } @else {
+    <!-- Formulario: texto institucional a la izquierda y tarjeta de acceso a la derecha -->
+    <main
+      class="inicio-entrada relative z-10 my-auto grid grid-cols-1 lg:grid-cols-12 items-stretch gap-6"
+    >
+      <!-- Columna editorial (solo en pantallas anchas) -->
+      <div
+        class="hidden lg:flex lg:col-span-6 flex-col items-center justify-center gap-4 py-4 text-center"
+      >
+        <span
+          class="font-cinzel text-2xl font-semibold uppercase tracking-[0.25em] text-noche-texto-claro"
+          >ESART</span
+        >
+        <img
+          src="/imagenes/escudo-esart-transparente.png"
+          alt="Escudo de la Escuela de Artillería"
+          class="h-72 w-auto object-contain drop-shadow-md"
+        />
+        <div class="inicio-telemetria h-1 w-28 rounded-full bg-azul-institucional" aria-hidden="true"></div>
+        <p class="max-w-md text-2xl font-semibold text-balance text-noche-texto-claro">
+          Control académico y certificación de artilleros
+        </p>
+        <p class="max-w-md text-[13px] text-pretty text-noche-texto-suave">
+          Consulta de notas, actas de cierre de curso y validación oficial en línea con el Centro
+          de Educación Militar.
+        </p>
+      </div>
 
-        <!-- Pie institucional -->
-        <div class="hidden md:block relative z-10 pt-6 border-t border-white/15 mt-8">
-          <div class="text-[11px] text-white/60 space-y-1">
-            <p class="font-semibold text-white/80">“Deber antes que vida”</p>
-
-            <p>Acceso restringido a personal militar autorizado.</p>
-          </div>
-        </div>
-      </section>
-
-      <!-- Columna derecha: formulario de acceso -->
-      <section class="md:col-span-7 p-8 md:p-10 flex flex-col justify-center bg-white">
-        <div class="mb-6">
-          <span
-            class="px-2.5 py-1 rounded-full bg-azul-hielo text-azul-institucional font-headline text-label-sm uppercase tracking-wider"
+      <!-- Tarjeta de acceso -->
+      <section
+        aria-labelledby="titulo-acceso"
+        class="lg:col-span-6 w-full max-w-md mx-auto flex flex-col justify-center gap-4 rounded-2xl border border-noche-borde bg-noche-tarjeta/95 p-6 sm:p-7 shadow-2xl ring-1 ring-noche-texto/5"
+      >
+        <div
+          class="flex flex-col items-center gap-1 border-b border-noche-borde/60 pb-3 text-center"
+        >
+          <!-- En pantallas pequeñas el escudo va dentro de la tarjeta -->
+          <img
+            src="/imagenes/escudo-esart-transparente.png"
+            alt=""
+            aria-hidden="true"
+            class="lg:hidden h-16 w-auto object-contain mb-1"
+          />
+          <h1
+            id="titulo-acceso"
+            class="text-2xl sm:text-[1.75rem] leading-tight font-semibold tracking-tight text-balance text-noche-texto"
           >
-            Portal ESART
-          </span>
-          <h1 class="font-headline font-bold text-headline-md text-negro-institucional mt-2">
-            Iniciar Sesión Institucional
+            Acceso al sistema
           </h1>
-          <p class="text-body-sm text-azul-pizarra/70 mt-1">
+          <p class="text-sm text-pretty text-noche-texto-suave">
             Ingrese el usuario y la contraseña asignados por el comando.
           </p>
         </div>
@@ -89,11 +160,11 @@
         <!-- Aviso de sesión expirada (llega desde el interceptor) -->
         @if (sesionExpirada && !errorServidor()) {
           <div
-            class="mb-4 p-3 bg-warning/10 border border-warning/40 rounded-sm flex items-start gap-2.5 text-xs text-azul-pizarra"
+            class="p-3 rounded-lg border border-noche-advertencia/40 bg-noche-advertencia-fondo flex items-start gap-2.5 text-[13px] text-noche-texto"
             role="status"
           >
             <span
-              class="material-symbols-outlined text-warning text-[18px] shrink-0 mt-0.5"
+              class="material-symbols-outlined text-noche-advertencia text-[18px] shrink-0 mt-0.5"
               aria-hidden="true"
               >schedule</span
             >
@@ -104,11 +175,11 @@
         <!-- Error devuelto por el servidor (mensaje genérico, nunca detalles técnicos) -->
         @if (errorServidor(); as error) {
           <div
-            class="mb-4 p-3 bg-error/10 border border-error/40 rounded-sm flex items-start gap-2.5 text-xs text-azul-pizarra"
+            class="p-3 rounded-lg border border-noche-error/40 bg-noche-error-fondo flex items-start gap-2.5 text-[13px] text-noche-texto"
             role="alert"
           >
             <span
-              class="material-symbols-outlined text-error text-[18px] shrink-0 mt-0.5"
+              class="material-symbols-outlined text-noche-error text-[18px] shrink-0 mt-0.5"
               aria-hidden="true"
               >error</span
             >
@@ -126,15 +197,13 @@
           </div>
         }
 
-        <form class="space-y-4" [formGroup]="formulario" (ngSubmit)="iniciarSesion()" novalidate>
+        <form class="flex flex-col gap-3.5" [formGroup]="formulario" (ngSubmit)="iniciarSesion()" novalidate>
           <!-- Usuario -->
-          <div class="space-y-1">
-            <label for="nombre-usuario" class="block font-headline text-label-md text-azul-pizarra"
-              >Usuario</label
-            >
-            <div class="relative flex items-center">
+          <div class="flex flex-col gap-1.5">
+            <label for="nombre-usuario" class="text-sm font-semibold text-noche-texto">Usuario</label>
+            <div class="relative">
               <span
-                class="material-symbols-outlined absolute left-3.5 text-azul-pizarra/50 text-[20px]"
+                class="material-symbols-outlined text-[18px] text-noche-texto-suave absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
                 >badge</span
               >
@@ -149,29 +218,27 @@
                 [attr.maxlength]="longitudMaximaUsuario"
                 [attr.aria-invalid]="campoConError('nombreUsuario')"
                 aria-describedby="ayuda-usuario"
-                class="w-full pl-10 pr-3.5 py-2.5 bg-white border border-gris-bordes rounded-sm text-body-md text-azul-pizarra placeholder:text-azul-pizarra/40 focus:border-azul-institucional focus:ring-2 focus:ring-azul-institucional/20 outline-none transition-all aria-invalid:border-error"
+                class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-noche-superficie text-noche-texto placeholder:text-noche-texto-suave border border-noche-borde hover:border-noche-texto-suave focus:border-azul-institucional focus:ring-2 focus:ring-azul-institucional outline-none transition-colors duration-150 font-plex-mono text-[13px] font-medium aria-invalid:border-noche-error"
               />
             </div>
             @if (campoConError('nombreUsuario')) {
-              <p id="ayuda-usuario" class="text-xs text-error">
+              <p id="ayuda-usuario" class="text-xs text-noche-error">
                 Escriba su usuario (entre {{ longitudMinimaUsuario }} y
                 {{ longitudMaximaUsuario }} caracteres).
               </p>
             } @else {
-              <p id="ayuda-usuario" class="text-xs text-azul-pizarra/60">
+              <p id="ayuda-usuario" class="text-xs text-noche-texto-suave">
                 Utilice el usuario asignado por la Dirección de Telemática.
               </p>
             }
           </div>
 
           <!-- Contraseña -->
-          <div class="space-y-1">
-            <label for="contrasena" class="block font-headline text-label-md text-azul-pizarra"
-              >Contraseña</label
-            >
-            <div class="relative flex items-center">
+          <div class="flex flex-col gap-1.5">
+            <label for="contrasena" class="text-sm font-semibold text-noche-texto">Contraseña</label>
+            <div class="relative">
               <span
-                class="material-symbols-outlined absolute left-3.5 text-azul-pizarra/50 text-[20px]"
+                class="material-symbols-outlined text-[18px] text-noche-texto-suave absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
                 >lock</span
               >
@@ -180,11 +247,11 @@
                 [type]="contrasenaVisible() ? 'text' : 'password'"
                 formControlName="contrasena"
                 autocomplete="current-password"
-                placeholder="••••••••••••"
+                placeholder="Ingrese su contraseña"
                 [attr.maxlength]="longitudMaximaContrasena"
                 [attr.aria-invalid]="campoConError('contrasena')"
                 [attr.aria-describedby]="campoConError('contrasena') ? 'error-contrasena' : null"
-                class="w-full pl-10 pr-10 py-2.5 bg-white border border-gris-bordes rounded-sm text-body-md text-azul-pizarra placeholder:text-azul-pizarra/40 focus:border-azul-institucional focus:ring-2 focus:ring-azul-institucional/20 outline-none transition-all aria-invalid:border-error"
+                class="w-full pl-11 pr-12 py-2.5 rounded-xl bg-noche-superficie text-noche-texto placeholder:text-noche-texto-suave border border-noche-borde hover:border-noche-texto-suave focus:border-azul-institucional focus:ring-2 focus:ring-azul-institucional outline-none transition-colors duration-150 text-[13px] aria-invalid:border-noche-error"
               />
               <button
                 type="button"
@@ -193,71 +260,89 @@
                   contrasenaVisible() ? 'Ocultar contraseña' : 'Mostrar contraseña'
                 "
                 [attr.aria-pressed]="contrasenaVisible()"
-                class="absolute right-3 text-azul-pizarra/50 hover:text-azul-institucional focus:outline-none focus-visible:text-azul-institucional"
+                class="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-noche-texto-suave hover:text-noche-texto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-azul-institucional"
               >
-                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">
                   {{ contrasenaVisible() ? 'visibility_off' : 'visibility' }}
                 </span>
               </button>
             </div>
             @if (campoConError('contrasena')) {
-              <p id="error-contrasena" class="text-xs text-error">Escriba su contraseña.</p>
+              <p id="error-contrasena" class="text-xs text-noche-error">Escriba su contraseña.</p>
             }
           </div>
 
           @if (captchaRequerido() && !accesoRestringido()) {
-            <div role="status" class="p-3 border border-gris-bordes rounded-sm text-body-sm">
+            <div
+              role="status"
+              class="p-3 rounded-lg border border-noche-borde bg-noche-superficie text-[13px] text-noche-texto-suave"
+            >
               Se requiere una verificación CAPTCHA del servidor para continuar. Ingrese nuevamente
               su contraseña y continúe para solicitar un código local.
             </div>
           }
           @if (accesoRestringido()) {
-            <p role="status" class="text-body-sm">
+            <p role="status" class="text-[13px] text-noche-advertencia">
               El acceso está temporalmente restringido. Inténtelo al finalizar el plazo indicado por
               el servidor.
             </p>
           }
-          <!-- Botón de acceso -->
-          <div class="pt-2">
-            <button
-              type="submit"
-              [disabled]="enviando() || accesoRestringido()"
-              [attr.aria-busy]="enviando()"
-              class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 bg-azul-institucional hover:bg-[#1A8FB3] active:bg-[#167897] text-white rounded-sm font-headline text-label-lg shadow-sm transition-all duration-150 ease-state-change focus:outline-none focus:ring-2 focus:ring-azul-institucional/40 disabled:opacity-70 disabled:cursor-wait"
-            >
-              @if (enviando()) {
-                <span class="material-symbols-outlined text-[18px] animate-spin" aria-hidden="true"
-                  >progress_activity</span
-                >
-                <span>Verificando credenciales…</span>
-              } @else {
-                <span>Acceder al Sistema ESART</span>
-                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span>
-              }
-            </button>
-          </div>
 
-          <!-- Advertencia de seguridad -->
-          <div
-            class="mt-4 p-3 bg-azul-hielo/60 border border-azul-claro/40 rounded-sm flex items-start gap-2.5 text-xs text-azul-pizarra/80"
+          <!-- Botón de acceso -->
+          <button
+            type="submit"
+            [disabled]="enviando() || accesoRestringido()"
+            [attr.aria-busy]="enviando()"
+            class="mt-1 w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-noche-primario text-noche-sobre-primario text-base font-semibold shadow-md hover:opacity-90 transition-opacity duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-azul-institucional focus-visible:ring-offset-2 focus-visible:ring-offset-noche-tarjeta disabled:opacity-60 disabled:cursor-not-allowed aria-busy:cursor-wait"
           >
-            <span
-              class="material-symbols-outlined text-azul-institucional text-[18px] shrink-0 mt-0.5"
-              aria-hidden="true"
-              >info</span
-            >
-            <span>
-              SISTEMA DE ACCESO RESTRINGIDO. 
-              El uso de esta plataforma está autorizado únicamente para personal habilitado. 
-              Todo acceso, actividad o uso indebido de la información será objeto de monitoreo y podrá generar las correspondientes consecuencias legales.
-            </span>
-          </div>
+            @if (enviando()) {
+              <span class="material-symbols-outlined text-[20px] animate-spin" aria-hidden="true"
+                >progress_activity</span
+              >
+              <span>Verificando credenciales…</span>
+            } @else {
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">login</span>
+              <span>Ingresar al sistema</span>
+            }
+          </button>
         </form>
       </section>
-    </div>
-  </main>
+    </main>
+  }
 
-  <esart-pie-institucional />
+  <!-- Parte inferior: aviso de acceso restringido (solo con el formulario) y pie institucional -->
+  <div class="relative z-10 flex flex-col gap-4">
+    @if (!mostrarBienvenida()) {
+      <aside aria-label="Aviso de acceso restringido" class="flex justify-center">
+        <div
+          class="w-full max-w-3xl flex items-start gap-3 rounded-xl border border-noche-borde bg-noche-tarjeta/85 px-6 py-3"
+        >
+          <span
+            class="material-symbols-outlined text-[20px] text-noche-advertencia shrink-0 mt-0.5"
+            aria-hidden="true"
+            >security</span
+          >
+          <div class="flex flex-col gap-1">
+            <p class="text-xs font-semibold uppercase tracking-wide text-noche-texto">
+              Sistema de acceso restringido.
+            </p>
+            <p class="text-xs text-pretty text-noche-texto-suave">
+              El uso de esta plataforma está autorizado únicamente para personal habilitado. Todo
+              acceso, actividad o uso indebido de la información será objeto de monitoreo y podrá
+              generar las correspondientes consecuencias legales.
+            </p>
+          </div>
+        </div>
+      </aside>
+    }
+
+    <footer
+      class="flex flex-wrap items-center justify-between gap-3 border-t border-noche-linea pt-2 text-noche-texto-suave"
+    >
+      <p class="text-sm font-medium">Escuela de Artillería • Ejército Nacional de Colombia</p>
+      <span class="text-xs">Puesto de mando académico</span>
+    </footer>
+  </div>
 </div>
 @if (mostrarCaptcha() && !accesoRestringido()) {
   <app-captcha

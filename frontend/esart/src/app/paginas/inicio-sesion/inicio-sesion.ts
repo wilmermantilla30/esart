@@ -1,10 +1,16 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
-import { EncabezadoInstitucional } from '../../compartido/encabezado-institucional/encabezado-institucional';
-import { PieInstitucional } from '../../compartido/pie-institucional/pie-institucional';
 import { ErrorApi, leerErrorApi } from '../../nucleo/modelos/error-api';
 import {
   MOTIVO_SESION_EXPIRADA,
@@ -21,6 +27,7 @@ import {
 } from '../../nucleo/modelos/sesion';
 import { Totp } from '../totp/totp';
 import { SesionService } from '../../nucleo/servicios/sesion.service';
+import { EstadoConexion, SaludService } from '../../nucleo/servicios/salud.service';
 import { Captcha } from '../inicio-sesion/captcha/captcha'; //importación del captcha
 import { VentanaBloqueo } from '../inicio-sesion/ventana-bloqueo/ventana-bloqueo'; //importacion de la ventan de bloqueo
 
@@ -30,28 +37,28 @@ export const LONGITUD_MAXIMA_USUARIO = 80;
 export const LONGITUD_MAXIMA_CONTRASENA = 72;
 
 /**
- * Página de inicio de sesión (diseño institucional de Stitch).
+ * Página de inicio de sesión (diseños de Stitch "Bienvenida" y "Editorial con tarjeta derecha").
+ *
+ * Primero muestra la bienvenida y, al pulsar "Ingresar al portal", el formulario en la misma
+ * ruta. La bienvenida se salta cuando hay algo que atender: sesión expirada, un segundo factor
+ * pendiente o un bloqueo vigente. El parámetro 'volver' no la salta: la guarda lo agrega
+ * siempre que alguien entra sin sesión (por ejemplo a la raíz del sitio).
  *
  * Solo envía usuario y contraseña al backend y muestra el resultado. Nunca guarda la
  * contraseña: el campo se vacía después de cada intento fallido.
  */
 @Component({
   selector: 'esart-inicio-sesion',
-  imports: [
-    ReactiveFormsModule,
-    EncabezadoInstitucional,
-    PieInstitucional,
-    Captcha,
-    VentanaBloqueo,
-    Totp,
-  ],
+  imports: [ReactiveFormsModule, Captcha, VentanaBloqueo, Totp],
   templateUrl: './inicio-sesion.html',
+  styleUrl: './inicio-sesion.css',
 })
 export class InicioSesion {
   private readonly sesion = inject(SesionService);
   private readonly enrutador = inject(Router);
   private readonly rutaActual = inject(ActivatedRoute);
   private readonly destruccion = inject(DestroyRef);
+  private readonly inyector = inject(Injector);
   private relojBloqueo: ReturnType<typeof setInterval> | null = null;
   private usuarioBloqueado = '';
 
@@ -74,6 +81,28 @@ export class InicioSesion {
   /** Aviso cuando se llega aquí porque la sesión anterior expiró (lo pone el interceptor). */
   protected readonly sesionExpirada =
     this.rutaActual.snapshot.queryParamMap.get(PARAMETRO_MOTIVO) === MOTIVO_SESION_EXPIRADA;
+
+  /** true mientras se ve la pantalla de bienvenida; false cuando se ve el formulario. */
+  protected readonly mostrarBienvenida = signal(!this.sesionExpirada);
+
+  /** Indicador de la cabecera: si el backend y su base de datos responden (GET /api/salud). */
+  protected readonly estadoConexion = signal<EstadoConexion>('consultando');
+  protected readonly textoIndicadorConexion = computed(() => {
+    const textos: Record<EstadoConexion, string> = {
+      consultando: 'Verificando conexión…',
+      conectado: 'CEMIL conectado',
+      'sin-conexion': 'CEMIL sin conexión',
+    };
+    return textos[this.estadoConexion()];
+  });
+  protected readonly clasesIndicadorConexion = computed(() => {
+    const clases: Record<EstadoConexion, string> = {
+      consultando: 'bg-noche-tarjeta text-noche-texto-suave',
+      conectado: 'bg-noche-exito-fondo text-noche-exito',
+      'sin-conexion': 'bg-noche-error-fondo text-noche-error',
+    };
+    return clases[this.estadoConexion()];
+  });
 
   protected readonly longitudMinimaUsuario = LONGITUD_MINIMA_USUARIO;
   protected readonly longitudMaximaUsuario = LONGITUD_MAXIMA_USUARIO;
@@ -110,6 +139,12 @@ export class InicioSesion {
 
   constructor() {
     this.pasoTotp.set(this.sesion.tomarPasoMfaPendiente());
+    // Con un segundo factor pendiente se va directo al formulario (la ventana TOTP queda encima).
+    if (this.pasoTotp()) this.mostrarBienvenida.set(false);
+    inject(SaludService)
+      .consultarConexion()
+      .pipe(takeUntilDestroyed())
+      .subscribe((estado) => this.estadoConexion.set(estado));
     this.destruccion.onDestroy(() => this.detenerReloj());
     this.sesion
       .consultarBloqueo()
@@ -117,6 +152,8 @@ export class InicioSesion {
       .subscribe({
         next: (estado) => {
           if (!estado.bloqueado) return;
+          // Con un bloqueo vigente se muestra el formulario con su aviso, sin la bienvenida.
+          this.mostrarBienvenida.set(false);
           const nombre = estado.usuario_intentado ?? '';
           this.formulario.controls.nombreUsuario.setValue(nombre);
           const respuesta: ErrorApi = {
@@ -236,6 +273,14 @@ export class InicioSesion {
     };
     actualizar();
     if (this.accesoRestringido()) this.relojBloqueo = setInterval(actualizar, 1000);
+  }
+
+  /** Pasa de la bienvenida al formulario y deja el cursor en el campo de usuario. */
+  protected mostrarFormulario(): void {
+    this.mostrarBienvenida.set(false);
+    afterNextRender(() => document.getElementById('nombre-usuario')?.focus(), {
+      injector: this.inyector,
+    });
   }
 
   protected alternarVisibilidadContrasena(): void {

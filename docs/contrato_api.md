@@ -1,6 +1,6 @@
 # Contrato de API (backend ↔ front) — ESART
 
-**Versión:** 0.25 (borrador para acordar entre SS.Mantilla y SV.Valbuena)
+**Versión:** 0.26 (borrador para acordar entre SS.Mantilla y SV.Valbuena)
 **Fecha:** 2026-11-14
 
 > **Propósito.** Que el front se construya **en paralelo** al backend. El front programa contra
@@ -326,8 +326,9 @@ Gestión de usuarios (componente `USUARIOS`; todo `POST` con CSRF y auditado). T
 a un militar de `personal_militar` (la cédula es obligatoria; solo el administrador inicial del `.env`
 no la tiene) y la contraseña que pone el administrador es **temporal**:
 - `GET /api/administracion/usuarios?texto=` (leer) → `[{ "id", "usuario", "rol", "activo", "bloqueado", "bloqueado_hasta",
-  "intentos_fallidos", "documento_identidad", "nombre_completo", "requiere_cambio_contrasena", "ultimo_acceso_en" }]`.
-  `texto` busca en el usuario o la cédula.
+  "intentos_fallidos", "documento_identidad", "nombre_completo", "requiere_cambio_contrasena", "ultimo_acceso_en",
+  "sesiones_abiertas" }]`. `texto` busca en el usuario o la cédula. `sesiones_abiertas` (S2-04): sesiones sin revocar
+  y con actividad dentro de la ventana de inactividad.
 - `GET /api/administracion/usuarios/militar/{cedula}` (crear) → `{ "documento_identidad", "grado", "nombres", "apellidos",
   "unidad", "activo", "usuario_existente", "nombre_usuario_sugerido", "tipo_persona" }`. `tipo_persona`: `MILITAR` o
   `CIVIL` (S2-11: instructor civil activo del panel de Instructores; llega `grado: "Civil"` y `unidad: null`; el civil no
@@ -340,6 +341,10 @@ no la tiene) y la contraseña que pone el administrador es **temporal**:
   Desactivar cierra sus sesiones; **409** `AUTOBLOQUEO` (a sí mismo) o `SIN_ADMINISTRADOR_DE_MALLA`.
 - `POST /api/administracion/usuarios/{id}/restablecer-contrasena` (actualizar) `{ "contrasena_temporal" }` → la fila:
   queda temporal, sin bloqueo y con sus sesiones cerradas. **409** `AUTOBLOQUEO` para la propia (use §2).
+- `POST /api/administracion/usuarios/{id}/cerrar-sesiones` (actualizar; S2-04) → la fila con `sesiones_abiertas: 0`.
+  Cierra todas sus sesiones (deberá iniciar sesión otra vez); no cambia contraseña ni estado. Sin TOTP, con
+  confirmación en pantalla. Auditoría `SESIONES_CERRADAS` con `usuario_afectado` y `sesiones_cerradas`.
+  **409** `AUTOBLOQUEO` para las propias (use `POST /api/auth/cerrar-sesion`).
 
 Auditoría (componente `AUDITORIA`, solo lectura):
 - `GET /api/administracion/auditoria?accion=&usuario=&documento=&desde=AAAA-MM-DD&hasta=AAAA-MM-DD` → paginado (§1.3) con
@@ -637,3 +642,4 @@ El front es **Angular** (detalle en `frontend/README.md`).
 | 0.23 | 2026-11-26 | S2-15: §5j nota final, puesto (reglas de desempate) y cierre del curso con TOTP; aprobar notas (§5h) ya no pide TOTP. Migración p0025 |
 | 0.24 | 2026-11-27 | S2-16: §5k fase de campaña del CAPINTE por ítems (plantilla del comandante, nota = suma de puntajes aprobados) e ítems editables en Parámetros con TOTP. Migración p0026 |
 | 0.25 | 2026-11-27 | S2-17: §3 `historial_academico` en la verificación (notas por materia, nota final y puesto) y sección en la Certificación PDF |
+| 0.26 | 2026-12-03 | S2-04: §5b `POST /administracion/usuarios/{id}/cerrar-sesiones` y `sesiones_abiertas` en la lista de usuarios; acción de auditoría `SESIONES_CERRADAS`. Migración p0027 |

@@ -1,81 +1,73 @@
-<div class="space-y-6" (mouseleave)="ocultarCuadro()">
-  <!-- ============ Encabezado y filtros ============ -->
-  <section
-    class="relative overflow-hidden rounded-2xl bg-azul-pizarra text-white p-6 md:p-8 shadow-sm"
-  >
-    <div
-      class="pointer-events-none absolute -right-16 -top-16 w-72 h-72 rounded-full bg-azul-institucional/25 blur-2xl"
-      aria-hidden="true"
-    ></div>
-    <div class="relative flex flex-wrap items-end justify-between gap-6">
-      <div class="space-y-1.5">
-        <span
-          class="inline-block px-2.5 py-1 rounded-full bg-white/10 text-azul-claro font-headline text-label-sm uppercase tracking-wider"
-          >Panel principal</span
-        >
-        @if (usuario(); as usuarioEnSesion) {
-          <h1 class="font-headline font-bold text-2xl md:text-3xl">
-            Bienvenido, {{ usuarioEnSesion.nombre_completo || usuarioEnSesion.nombre_usuario }}
-          </h1>
+<div class="space-y-5" (mouseleave)="ocultarCuadro()">
+  <!-- ============ Saludo y filtros (diseño "Panel principal" de Stitch) ============ -->
+  <section class="flex flex-wrap items-end justify-between gap-4">
+    <div class="flex flex-col gap-1 min-w-0">
+      @if (usuario(); as usuarioEnSesion) {
+        <h1 class="font-headline font-semibold text-[22px] leading-7 text-negro-institucional">
+          {{ saludo() }}, {{ usuarioEnSesion.nombre_completo || usuarioEnSesion.nombre_usuario }}
+        </h1>
+      }
+      <p class="text-[13px] text-azul-pizarra/70">
+        Puesto de mando académico · Escuela de Artillería ·
+        <span class="first-letter:uppercase inline-block">{{ ahora | date: "EEEE, d 'de' MMMM" }}</span>
+      </p>
+      <p class="text-[13px] text-azul-pizarra/70">
+        Estadística de <span class="font-semibold text-azul-pizarra">{{ textoPeriodo() }}</span>
+        @if (datos(); as panel) {
+          · Corte {{ panel.hoy | date: 'd MMM y' }}
         }
-        <p class="text-white/70 text-body-md">
-          Estadística académica de la Escuela de Artillería ·
-          <span class="text-white font-semibold">{{ textoPeriodo() }}</span>
-          @if (datos(); as panel) {
-            · Corte {{ panel.hoy | date: 'd MMM y' }}
-          }
-        </p>
-      </div>
+      </p>
+    </div>
 
-      <!-- Filtros: año y semestre (por fecha de inicio del curso) -->
-      <div class="flex flex-col gap-2.5" role="group" aria-label="Filtros del panel">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <label
-            for="filtro-anio"
-            class="text-[11px] uppercase tracking-wider text-white/60 font-headline mr-1"
-            >Año</label
-          >
-          <!-- Lista desplegable con desplazamiento: todos los años, del presente hacia atrás -->
-          <select
-            id="filtro-anio"
-            (change)="elegirAnioDeLista($any($event.target).value)"
-            class="min-w-32 px-3 py-1.5 rounded-lg text-xs font-headline font-semibold bg-white text-azul-pizarra shadow-sm cursor-pointer"
-          >
-            <option value="" [selected]="anio() === null">Todos los años</option>
-            @for (opcion of opcionesAnio(); track opcion) {
-              <option [value]="opcion" [selected]="anio() === opcion">
-                {{ opcion }}{{ aniosConCursos().has(opcion) ? '' : ' · sin cursos' }}
-              </option>
-            }
-          </select>
-        </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-[11px] uppercase tracking-wider text-white/60 font-headline mr-1"
-            >Semestre</span
-          >
-          @for (
-            opcion of [
-              { valor: null, texto: 'Año completo' },
-              { valor: 1, texto: '1.er semestre' },
-              { valor: 2, texto: '2.º semestre' },
-            ];
-            track opcion.texto
-          ) {
-            <button
-              type="button"
-              (click)="elegirSemestre($any(opcion.valor))"
-              [attr.aria-pressed]="semestre() === opcion.valor"
-              [class]="
-                'px-3 py-1.5 rounded-lg text-xs font-headline font-semibold transition-colors ' +
-                (semestre() === opcion.valor
-                  ? 'bg-azul-institucional text-white shadow-sm'
-                  : 'bg-white/10 text-white hover:bg-white/20')
-              "
-            >
-              {{ opcion.texto }}
-            </button>
+    <!-- Filtros: año y semestre (por fecha de inicio del curso) -->
+    <div
+      class="flex flex-wrap items-center gap-3 p-2 rounded-2xl border border-gris-bordes bg-white shadow-sm"
+      role="group"
+      aria-label="Filtros del panel"
+    >
+      <div class="flex items-center gap-2">
+        <label
+          for="filtro-anio"
+          class="text-[11px] font-semibold uppercase tracking-wider text-azul-pizarra/60 pl-1"
+          >Año</label
+        >
+        <!-- Lista desplegable con desplazamiento: todos los años, del presente hacia atrás -->
+        <select
+          id="filtro-anio"
+          (change)="elegirAnioDeLista($any($event.target).value)"
+          class="min-w-32 py-1.5 pl-3 pr-8 rounded-lg border border-gris-bordes bg-white text-xs font-semibold text-azul-pizarra cursor-pointer focus:border-azul-institucional focus:ring-2 focus:ring-azul-institucional/30"
+        >
+          <option value="" [selected]="anio() === null">Todos los años</option>
+          @for (opcion of opcionesAnio(); track opcion) {
+            <option [value]="opcion" [selected]="anio() === opcion">
+              {{ opcion }}{{ aniosConCursos().has(opcion) ? '' : ' · sin cursos' }}
+            </option>
           }
-        </div>
+        </select>
+      </div>
+      <div class="flex items-center gap-1" role="group" aria-label="Semestre">
+        @for (
+          opcion of [
+            { valor: null, texto: 'Año completo' },
+            { valor: 1, texto: '1.er semestre' },
+            { valor: 2, texto: '2.º semestre' },
+          ];
+          track opcion.texto
+        ) {
+          <button
+            type="button"
+            (click)="elegirSemestre($any(opcion.valor))"
+            [attr.aria-pressed]="semestre() === opcion.valor"
+            [class]="
+              'px-3 py-1.5 rounded-full text-xs font-semibold transition-colors duration-150 ' +
+              (semestre() === opcion.valor
+                ? 'bg-azul-institucional text-white shadow-sm'
+                : 'text-azul-pizarra hover:bg-gris-claro')
+            "
+          >
+            {{ opcion.texto }}
+          </button>
+        }
       </div>
     </div>
   </section>
@@ -100,132 +92,45 @@
     >
       <!-- ============ Indicadores ============ -->
       <section
-        class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4"
+        class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 items-stretch"
         aria-label="Indicadores"
       >
-        <article class="bg-white rounded-2xl border border-gris-bordes p-5 shadow-sm">
-          <div class="flex items-center justify-between">
-            <p
-              class="text-xs font-headline font-semibold uppercase tracking-wider text-azul-pizarra/60"
-            >
-              Cursos en curso
-            </p>
-            <span
-              class="w-9 h-9 rounded-xl bg-azul-hielo text-azul-institucional flex items-center justify-center"
-              aria-hidden="true"
-            >
-              <span class="material-symbols-outlined text-[20px]">pending_actions</span>
-            </span>
-          </div>
-          <p class="mt-2 font-headline font-bold text-4xl text-negro-institucional">
-            {{ panel.indicadores.cursos_en_curso }}
-          </p>
-          <p class="text-xs text-azul-pizarra/70 mt-1">
-            <strong class="text-azul-pizarra">{{ panel.indicadores.alumnos_en_curso }}</strong>
-            alumnos en formación hoy
-          </p>
-        </article>
-
-        <article class="bg-white rounded-2xl border border-gris-bordes p-5 shadow-sm">
-          <div class="flex items-center justify-between">
-            <p
-              class="text-xs font-headline font-semibold uppercase tracking-wider text-azul-pizarra/60"
-            >
-              Cursos del período
-            </p>
-            <span
-              class="w-9 h-9 rounded-xl bg-azul-hielo text-azul-institucional flex items-center justify-center"
-              aria-hidden="true"
-            >
-              <span class="material-symbols-outlined text-[20px]">school</span>
-            </span>
-          </div>
-          <p class="mt-2 font-headline font-bold text-4xl text-negro-institucional">
-            {{ panel.indicadores.cursos_periodo }}
-          </p>
-          <p class="text-xs text-azul-pizarra/70 mt-1">
-            <strong class="text-azul-pizarra">{{ panel.indicadores.cursos_culminados }}</strong>
-            culminados
-          </p>
-        </article>
-
-        <article class="bg-white rounded-2xl border border-gris-bordes p-5 shadow-sm">
-          <div class="flex items-center justify-between">
-            <p
-              class="text-xs font-headline font-semibold uppercase tracking-wider text-azul-pizarra/60"
-            >
-              Alumnos del período
-            </p>
-            <span
-              class="w-9 h-9 rounded-xl bg-azul-hielo text-azul-institucional flex items-center justify-center"
-              aria-hidden="true"
-            >
-              <span class="material-symbols-outlined text-[20px]">groups</span>
-            </span>
-          </div>
-          <p class="mt-2 font-headline font-bold text-4xl text-negro-institucional">
-            {{ panel.indicadores.alumnos_periodo | number }}
-          </p>
-          <p class="text-xs text-azul-pizarra/70 mt-1">inscritos en los cursos del período</p>
-        </article>
-
-        <article class="bg-white rounded-2xl border border-gris-bordes p-5 shadow-sm">
-          <div class="flex items-center justify-between">
-            <p
-              class="text-xs font-headline font-semibold uppercase tracking-wider text-azul-pizarra/60"
-            >
-              Egresados
-            </p>
-            <span
-              class="w-9 h-9 rounded-xl bg-success/10 text-success flex items-center justify-center"
-              aria-hidden="true"
-            >
-              <span class="material-symbols-outlined text-[20px]">workspace_premium</span>
-            </span>
-          </div>
-          <p class="mt-2 font-headline font-bold text-4xl text-negro-institucional">
-            {{ panel.indicadores.egresados | number }}
-          </p>
-          <p class="text-xs text-azul-pizarra/70 mt-1">alumnos de cursos culminados</p>
-        </article>
-
-        <!-- Habilitación (APTO / NO APTO): estado, siempre con texto -->
+        <!-- Habilitación (APTO / NO APTO): indicador protagonista; el estado siempre con texto -->
         <article
-          class="bg-white rounded-2xl border border-gris-bordes p-5 shadow-sm sm:col-span-2 xl:col-span-1"
+          class="sm:col-span-2 xl:col-span-1 bg-barra text-sobre-barra border border-barra-borde rounded-2xl p-4 shadow-md flex flex-col justify-between gap-2"
         >
-          <div class="flex items-center justify-between">
-            <p
-              class="text-xs font-headline font-semibold uppercase tracking-wider text-azul-pizarra/60"
-            >
-              Habilitación
+          <div class="flex items-center justify-between gap-1">
+            <p class="text-xs font-semibold uppercase tracking-wider text-sobre-barra-suave">
+              Artilleros habilitados
             </p>
             <span
-              class="w-9 h-9 rounded-xl bg-azul-hielo text-azul-institucional flex items-center justify-center"
+              class="w-8 h-8 rounded-full bg-noche-exito-fondo text-noche-exito flex items-center justify-center shrink-0"
               aria-hidden="true"
             >
-              <span class="material-symbols-outlined text-[20px]">verified</span>
+              <span class="material-symbols-outlined text-[18px]">verified_user</span>
             </span>
           </div>
-          <p class="mt-2 font-headline font-bold text-4xl text-negro-institucional">
-            {{ porcentajeAptos() }}<span class="text-xl text-azul-pizarra/60"> % APTO</span>
+          <p class="font-plex-mono font-semibold text-[26px] leading-8 tabular-nums text-azul-institucional">
+            {{ panel.habilitacion.aptos | number
+            }}<span class="text-sm text-sobre-barra-suave font-plex"> · {{ porcentajeAptos() }} % APTO</span>
           </p>
           <div
-            class="mt-2 flex h-2.5 rounded-full overflow-hidden gap-0.5 bg-white"
+            class="flex h-2 rounded-full overflow-hidden gap-0.5 bg-barra-activa"
             role="img"
             [attr.aria-label]="
               panel.habilitacion.aptos + ' APTO y ' + panel.habilitacion.no_aptos + ' NO APTO'
             "
           >
             <div
-              class="bg-success rounded-l-full"
+              class="bg-noche-exito rounded-l-full"
               [style.width.%]="porcentaje(panel.habilitacion.aptos, panel.habilitacion.total)"
             ></div>
-            <div class="bg-error/80 rounded-r-full flex-1"></div>
+            <div class="bg-noche-error/80 rounded-r-full flex-1"></div>
           </div>
-          <p class="text-xs text-azul-pizarra/70 mt-1.5 flex flex-wrap gap-x-3">
+          <p class="text-xs text-sobre-barra-suave flex flex-wrap gap-x-3">
             <span
               ><span
-                class="material-symbols-outlined text-[13px] text-success align-[-2px]"
+                class="material-symbols-outlined text-[13px] text-noche-exito align-[-2px]"
                 aria-hidden="true"
                 >check_circle</span
               >
@@ -233,7 +138,7 @@
             >
             <span
               ><span
-                class="material-symbols-outlined text-[13px] text-error align-[-2px]"
+                class="material-symbols-outlined text-[13px] text-noche-error align-[-2px]"
                 aria-hidden="true"
                 >cancel</span
               >
@@ -243,20 +148,150 @@
               <a
                 routerLink="/personal/habilitados"
                 [queryParams]="{ estado: 'POR_VENCER' }"
-                class="text-warning font-semibold hover:underline"
+                class="text-noche-advertencia font-semibold hover:underline"
               >
                 {{ panel.habilitacion.reentrenamiento_por_vencer }} por vencer
               </a>
             }
           </p>
         </article>
+
+        <article
+          class="bg-white rounded-2xl border border-gris-bordes p-4 shadow-sm flex flex-col justify-between gap-2"
+        >
+          <div class="flex items-center justify-between gap-1">
+            <p class="text-xs font-semibold uppercase tracking-wider text-azul-pizarra/70">
+              Cursos en curso
+            </p>
+            <span
+              class="w-8 h-8 rounded-full bg-azul-hielo text-azul-institucional flex items-center justify-center shrink-0"
+              aria-hidden="true"
+            >
+              <span class="material-symbols-outlined text-[18px]">pending_actions</span>
+            </span>
+          </div>
+          <p class="font-plex-mono font-semibold text-[26px] leading-8 tabular-nums text-negro-institucional">
+            {{ panel.indicadores.cursos_en_curso }}
+          </p>
+          <p class="text-xs text-azul-pizarra/70">
+            <strong class="text-azul-pizarra">{{ panel.indicadores.alumnos_en_curso }}</strong>
+            alumnos en formación hoy
+          </p>
+        </article>
+
+        <article
+          class="bg-white rounded-2xl border border-gris-bordes p-4 shadow-sm flex flex-col justify-between gap-2"
+        >
+          <div class="flex items-center justify-between gap-1">
+            <p class="text-xs font-semibold uppercase tracking-wider text-azul-pizarra/70">
+              Cursos del período
+            </p>
+            <span
+              class="w-8 h-8 rounded-full bg-azul-hielo text-azul-institucional flex items-center justify-center shrink-0"
+              aria-hidden="true"
+            >
+              <span class="material-symbols-outlined text-[18px]">school</span>
+            </span>
+          </div>
+          <p class="font-plex-mono font-semibold text-[26px] leading-8 tabular-nums text-negro-institucional">
+            {{ panel.indicadores.cursos_periodo }}
+          </p>
+          <p class="text-xs text-azul-pizarra/70">
+            <strong class="text-azul-pizarra">{{ panel.indicadores.cursos_culminados }}</strong>
+            culminados
+          </p>
+        </article>
+
+        <article
+          class="bg-white rounded-2xl border border-gris-bordes p-4 shadow-sm flex flex-col justify-between gap-2"
+        >
+          <div class="flex items-center justify-between gap-1">
+            <p class="text-xs font-semibold uppercase tracking-wider text-azul-pizarra/70">
+              Alumnos del período
+            </p>
+            <span
+              class="w-8 h-8 rounded-full bg-warning/15 text-warning flex items-center justify-center shrink-0"
+              aria-hidden="true"
+            >
+              <span class="material-symbols-outlined text-[18px]">groups</span>
+            </span>
+          </div>
+          <p class="font-plex-mono font-semibold text-[26px] leading-8 tabular-nums text-negro-institucional">
+            {{ panel.indicadores.alumnos_periodo | number }}
+          </p>
+          <p class="text-xs text-azul-pizarra/70">
+            inscritos en los cursos del período
+          </p>
+        </article>
+
+        <article
+          class="bg-white rounded-2xl border border-gris-bordes p-4 shadow-sm flex flex-col justify-between gap-2"
+        >
+          <div class="flex items-center justify-between gap-1">
+            <p class="text-xs font-semibold uppercase tracking-wider text-azul-pizarra/70">
+              Egresados
+            </p>
+            <span
+              class="w-8 h-8 rounded-full bg-success/15 text-success flex items-center justify-center shrink-0"
+              aria-hidden="true"
+            >
+              <span class="material-symbols-outlined text-[18px]">workspace_premium</span>
+            </span>
+          </div>
+          <p class="font-plex-mono font-semibold text-[26px] leading-8 tabular-nums text-negro-institucional">
+            {{ panel.indicadores.egresados | number }}
+          </p>
+          <p class="text-xs text-azul-pizarra/70">
+            alumnos de cursos culminados
+          </p>
+        </article>
       </section>
 
+      <!-- Accesos rápidos (5 columnas) y seguimiento de cursos en curso (7 columnas) -->
+      <div class="mt-4 grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+        <!-- ============ Accesos rápidos: módulos permitidos (menos el propio panel) ============ -->
+        <section
+          aria-labelledby="titulo-accesos"
+          class="xl:col-span-5 bg-white rounded-2xl border border-gris-bordes p-4 shadow-sm flex flex-col gap-3"
+        >
+          <div class="flex items-center justify-between">
+            <h2 id="titulo-accesos" class="font-headline font-semibold text-base text-negro-institucional">
+              Accesos rápidos
+            </h2>
+            <span class="text-xs font-semibold text-azul-pizarra/60">Operación diaria</span>
+          </div>
+          <ul class="grid grid-cols-2 gap-3">
+            @for (modulo of accesos(); track modulo.codigo) {
+              <li>
+                <a
+                  [routerLink]="modulo.ruta"
+                  [attr.title]="modulo.hijos.length ? nombresHijos(modulo.hijos) : null"
+                  class="h-full rounded-xl border border-gris-bordes bg-gris-claro/60 hover:border-azul-institucional p-2.5 flex items-center gap-2.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-azul-institucional"
+                >
+                  <span
+                    class="w-9 h-9 shrink-0 rounded-lg bg-azul-hielo text-azul-institucional flex items-center justify-center"
+                    aria-hidden="true"
+                  >
+                    <span class="material-symbols-outlined text-[20px]">{{
+                      iconoDeComponente(modulo.codigo)
+                    }}</span>
+                  </span>
+                  <span class="text-[13px] font-semibold leading-tight text-negro-institucional">{{
+                    modulo.nombre
+                  }}</span>
+                </a>
+              </li>
+            } @empty {
+              <li class="col-span-2 text-xs text-azul-pizarra/60">Su rol no tiene otros módulos asignados.</li>
+            }
+          </ul>
+        </section>
+
       <!-- ============ Seguimiento de cursos en curso ============ -->
-      <section class="mt-6 bg-white rounded-2xl border border-gris-bordes p-5 md:p-6 shadow-sm">
+      <section class="xl:col-span-7 bg-white rounded-2xl border border-gris-bordes p-4 md:p-5 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="font-headline font-bold text-lg text-negro-institucional">
+            <h2 class="font-headline font-semibold text-base text-negro-institucional">
               Seguimiento de cursos en curso
             </h2>
             <p class="text-xs text-azul-pizarra/60">
@@ -268,7 +303,7 @@
           >
         </div>
         @if (panel.en_curso.length) {
-          <div class="mt-4 grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4">
+          <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
             @for (curso of panel.en_curso; track curso.id) {
               <article
                 [class]="
@@ -365,6 +400,7 @@
           </p>
         }
       </section>
+      </div>
 
       <!-- ============ Gráficas ============ -->
       <div class="mt-6 flex items-center justify-between gap-3">
@@ -730,36 +766,6 @@
     </div>
   }
 
-  <!-- ============ Accesos directos ============ -->
-  <section class="bg-white rounded-2xl border border-gris-bordes shadow-sm p-5">
-    <h2 class="font-headline font-bold text-negro-institucional">Accesos directos</h2>
-    <ul class="mt-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-      @for (modulo of accesos(); track modulo.codigo) {
-        <li>
-          <a
-            [routerLink]="modulo.ruta"
-            class="flex items-start gap-3 p-3.5 rounded-xl border border-gris-bordes hover:border-azul-institucional hover:bg-azul-hielo/50 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-azul-institucional/40"
-          >
-            <span
-              class="material-symbols-outlined text-azul-institucional text-[22px]"
-              aria-hidden="true"
-              >{{ iconoDeComponente(modulo.codigo) }}</span
-            >
-            <span>
-              <span class="block font-headline text-title-md text-negro-institucional">{{
-                modulo.nombre
-              }}</span>
-              @if (modulo.hijos.length) {
-                <span class="block text-xs text-azul-pizarra/60 mt-0.5">{{
-                  nombresHijos(modulo.hijos)
-                }}</span>
-              }
-            </span>
-          </a>
-        </li>
-      }
-    </ul>
-  </section>
 </div>
 
 <!-- Cuadro emergente de las gráficas -->
