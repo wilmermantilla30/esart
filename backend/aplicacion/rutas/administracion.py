@@ -3,7 +3,7 @@ Rutas de administración: /api/administracion.
 
 - Malla de permisos (componente PERMISOS): leer exige 'leer'; guardar exige 'actualizar' y CSRF.
 - Gestión de usuarios (componente USUARIOS): leer, crear y actualizar (activar, desactivar,
-  desbloquear, restablecer contraseña). Todo con CSRF y auditado.
+  desbloquear, restablecer contraseña, cerrar sesiones). Todo con CSRF y auditado.
 - Auditoría (componente AUDITORIA): solo lectura, para todos (la tabla es inmutable).
 """
 
@@ -228,6 +228,21 @@ async def restablecer_contrasena(
         usuario_id=usuario_id,
         contrasena_temporal=solicitud.contrasena_temporal,
         actor=Actor.web(actor, request),
+    )
+    return UsuarioGestion(**asdict(estado))
+
+
+@enrutador_administracion.post(
+    "/usuarios/{usuario_id}/cerrar-sesiones",
+    response_model=UsuarioGestion,
+    dependencies=[Depends(verificar_csrf), Depends(puede_editar_usuarios)],
+)
+async def cerrar_sesiones_usuario(
+    usuario_id: int, request: Request, sesion: Sesion, actor: UsuarioActual
+) -> UsuarioGestion:
+    """S2-04: cierra todas las sesiones abiertas del usuario (no las propias). Queda auditado."""
+    estado = await administracion_usuarios.cerrar_sesiones(
+        sesion, usuario_id=usuario_id, actor=Actor.web(actor, request)
     )
     return UsuarioGestion(**asdict(estado))
 

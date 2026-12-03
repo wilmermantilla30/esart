@@ -64,6 +64,8 @@ NOTAS_REABIERTAS = "NOTAS_REABIERTAS"
 CONSEJO_DECISION_REGISTRADA = "CONSEJO_DECISION_REGISTRADA"
 # Cierre del curso con sus resultados finales (migración p0025, S2-15).
 CURSO_CERRADO = "CURSO_CERRADO"
+# Cierre de las sesiones de un usuario desde Gestión de usuarios (migración p0027, S2-04).
+SESIONES_CERRADAS = "SESIONES_CERRADAS"
 
 # Fragmentos de clave que jamás pueden aparecer en el detalle de un evento.
 FRAGMENTOS_PROHIBIDOS = ("contrasena", "password", "token", "hash", "secreto", "clave", "captcha_respuesta")

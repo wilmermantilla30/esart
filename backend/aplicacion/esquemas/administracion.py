@@ -131,6 +131,8 @@ class UsuarioGestion(BaseModel):
     nombre_completo: str | None
     requiere_cambio_contrasena: bool
     ultimo_acceso_en: datetime | None
+    # Sesiones abiertas ahora (S2-04): el botón 'Cerrar sesiones' solo aparece si hay alguna.
+    sesiones_abiertas: int = 0
 
 
 class MilitarParaUsuario(BaseModel):

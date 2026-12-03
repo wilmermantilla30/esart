@@ -37,6 +37,46 @@ export function resumenResultados(alumnos: ReadonlyArray<ResultadoAlumno>): {
   };
 }
 
+/** Promedio de la nota final de quienes ya tienen nota (null si nadie la tiene). */
+export function promedioNotas(alumnos: ReadonlyArray<ResultadoAlumno>): {
+  promedio: number | null;
+  evaluados: number;
+} {
+  const notas = alumnos.map((alumno) => alumno.nota_final).filter((nota) => nota !== null);
+  if (!notas.length) return { promedio: null, evaluados: 0 };
+  return { promedio: notas.reduce((suma, nota) => suma + nota, 0) / notas.length, evaluados: notas.length };
+}
+
+/** Filtro de la tabla por resultado ('PENDIENTE' son los que aún no tienen resultado). */
+export type FiltroResultado = '' | 'APROBADO' | 'REPROBADO' | 'PENDIENTE';
+
+const OPCIONES_ESTADO: ReadonlyArray<{ valor: FiltroResultado; texto: string }> = [
+  { valor: '', texto: 'Todos' },
+  { valor: 'APROBADO', texto: 'Aprobado' },
+  { valor: 'REPROBADO', texto: 'Reprobado' },
+  { valor: 'PENDIENTE', texto: 'Pendiente' },
+];
+
+/** Alumnos que coinciden con el texto (cédula, apellidos o nombres) y el resultado elegido. */
+export function filtrarAlumnos(
+  alumnos: ReadonlyArray<ResultadoAlumno>,
+  texto: string,
+  estado: FiltroResultado,
+): ResultadoAlumno[] {
+  const normalizar = (valor: string) =>
+    valor.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const buscado = normalizar(texto.trim());
+  return alumnos.filter((alumno) => {
+    const coincideEstado =
+      !estado || (estado === 'PENDIENTE' ? alumno.resultado === null : alumno.resultado === estado);
+    const coincideTexto =
+      !buscado ||
+      alumno.cedula.includes(buscado) ||
+      normalizar(`${alumno.apellidos} ${alumno.nombres}`).includes(buscado);
+    return coincideEstado && coincideTexto;
+  });
+}
+
 /** Lo que impide cerrar el curso, en una sola lista (del curso y de cada alumno). */
 export function pendientesDelCierre(resultados: ResultadosCurso): string[] {
   return [
@@ -48,7 +88,8 @@ export function pendientesDelCierre(resultados: ResultadosCurso): string[] {
 }
 
 /**
- * Sección "Resultados" del detalle del curso (S2-15).
+ * Sección "Resultados" del detalle del curso (S2-15), con el diseño "Resultados del curso" de
+ * Stitch: nota promedio, indicadores, cierre y la tabla con búsqueda y filtro por resultado.
  *
  * Muestra la nota final, el resultado y el puesto de cada alumno: PROVISIONALES mientras falten
  * notas, habilitaciones o decisiones del Consejo, y GUARDADOS desde que el curso se cierra. Quien
@@ -94,6 +135,14 @@ export class ResultadosCursoSeccion implements OnInit {
   protected readonly cerrando = signal(false);
   protected readonly verPendientes = signal(false);
 
+  protected readonly opcionesEstado = OPCIONES_ESTADO;
+  protected readonly filtroTexto = signal('');
+  protected readonly filtroEstado = signal<FiltroResultado>('');
+  protected readonly alumnosFiltrados = computed(() =>
+    filtrarAlumnos(this.resultados()?.alumnos ?? [], this.filtroTexto(), this.filtroEstado()),
+  );
+  protected readonly notaPromedio = computed(() => promedioNotas(this.resultados()?.alumnos ?? []));
+
   protected readonly resumen = computed(() => resumenResultados(this.resultados()?.alumnos ?? []));
   protected readonly listaPendientes = computed(() => {
     const datos = this.resultados();
@@ -103,6 +152,12 @@ export class ResultadosCursoSeccion implements OnInit {
   protected readonly requiereTotp = signal(false);
   protected readonly errorTotp = signal('');
   private readonly ventanaTotp = viewChild<ElementRef<HTMLDialogElement>>('ventanaTotp');
+
+  /** Porcentaje entero sobre el total de alumnos del curso. */
+  protected porcentajeDelCurso(cantidad: number): number {
+    const total = this.resultados()?.alumnos.length ?? 0;
+    return total ? Math.round((cantidad / total) * 100) : 0;
+  }
 
   /** El id del curso llega como input: se carga cuando ya está disponible. */
   ngOnInit(): void {

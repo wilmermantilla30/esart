@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 
 import { CursoAcademico, MateriaAcademica } from '../../../../nucleo/modelos/verificacion';
 
@@ -49,4 +49,17 @@ export class HistorialAcademico {
 
   protected readonly estados = ESTADOS_MATERIA;
   protected readonly resumenCurso = resumenCurso;
+
+  /** Total de materias con nota entre todos los cursos (encabezado de la tabla). */
+  protected readonly materiasEvaluadas = computed(() =>
+    this.cursos().reduce(
+      (total, curso) => total + curso.materias.filter((materia) => materia.nota !== null).length,
+      0,
+    ),
+  );
+
+  /** true si la nota quedó por debajo de la mínima del curso. */
+  protected reprobada(curso: CursoAcademico, materia: MateriaAcademica): boolean {
+    return materia.nota !== null && curso.nota_minima !== null && materia.nota < curso.nota_minima;
+  }
 }

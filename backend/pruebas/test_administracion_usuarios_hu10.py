@@ -1,5 +1,6 @@
 """
 Pruebas de HU-10: gestión de usuarios (web y consola) y cambio obligatorio de contraseña.
+También S2-04: cerrar las sesiones abiertas de un usuario.
 
 - Validaciones, sugerencia de nombre y argumentos del comando: sin base de datos.
 - Operaciones y endpoints: con PostgreSQL (ESART_URL_BD_INTEGRACION); todo se revierte al final.
@@ -337,3 +338,83 @@ async def test_desbloquear_ip_pone_el_contador_en_cero(sesion_bd):  # noqa: F811
     assert (await ultimo_evento(sesion_bd, "USUARIO_DESBLOQUEADO")).detalle["ip"] == "10.20.30.40"
     with pytest.raises(ErrorAplicacion):
         await servicio.desbloquear_ip(sesion_bd, ip="no-es-una-ip", actor=ACTOR_PRUEBAS)
+
+
+def sesion_de_usuario(usuario_id: int, *, minutos_inactiva: int = 0, revocada: bool = False) -> SesionUsuario:
+    """Sesión de prueba con su última actividad hace 'minutos_inactiva' minutos."""
+    momento = datetime.now(UTC) - timedelta(minutes=minutos_inactiva)
+    return SesionUsuario(
+        id=uuid.uuid4(),
+        usuario_id=usuario_id,
+        fecha_inicio=momento,
+        fecha_ultima_actividad=momento,
+        revocada=revocada,
+        # La base exige la fecha de revocación en toda sesión revocada.
+        fecha_revocacion=momento if revocada else None,
+    )
+
+
+@requiere_postgresql
+async def test_s2_04_cerrar_sesiones_de_un_usuario_por_la_web(cliente_api, sesion_bd):  # noqa: F811
+    administrador = await entrar(cliente_api, sesion_bd, roles=("ADMINISTRADOR",))
+    usuario = await crear_usuario(sesion_bd)
+    # Dos sesiones vigentes, una vencida por inactividad (aún sin marcar) y una ya revocada.
+    abiertas = [sesion_de_usuario(usuario.id), sesion_de_usuario(usuario.id, minutos_inactiva=5)]
+    vencida = sesion_de_usuario(usuario.id, minutos_inactiva=24 * 60)
+    revocada = sesion_de_usuario(usuario.id, revocada=True)
+    sesion_bd.add_all([*abiertas, vencida, revocada])
+    await sesion_bd.flush()
+
+    lista = await cliente_api.get("/api/administracion/usuarios", params={"texto": usuario.usuario})
+    fila = next(u for u in lista.json() if u["id"] == usuario.id)
+    assert fila["sesiones_abiertas"] == 2
+
+    respuesta = await cliente_api.post(
+        f"/api/administracion/usuarios/{usuario.id}/cerrar-sesiones", headers=cabecera_csrf(cliente_api)
+    )
+
+    assert respuesta.status_code == 200, respuesta.text
+    assert respuesta.json()["sesiones_abiertas"] == 0 and respuesta.json()["activo"] is True
+    for sesion_usuario in [*abiertas, vencida]:
+        await sesion_bd.refresh(sesion_usuario)
+        assert sesion_usuario.revocada and sesion_usuario.fecha_revocacion is not None
+    evento = await ultimo_evento(sesion_bd, "SESIONES_CERRADAS")
+    assert evento.usuario_id == administrador.id
+    assert evento.detalle["usuario_afectado"] == usuario.usuario
+    assert evento.detalle["sesiones_cerradas"] == 2
+
+    # Nadie se cierra a sí mismo desde aquí: su propia sesión sigue viva.
+    propio = await cliente_api.post(
+        f"/api/administracion/usuarios/{administrador.id}/cerrar-sesiones", headers=cabecera_csrf(cliente_api)
+    )
+    assert propio.status_code == 409 and propio.json()["error"]["codigo"] == "AUTOBLOQUEO"
+    assert (await cliente_api.get("/api/auth/yo")).status_code == 200
+    # Sin CSRF no se acepta, y un usuario inexistente da 404.
+    sin_csrf = await cliente_api.post(f"/api/administracion/usuarios/{usuario.id}/cerrar-sesiones")
+    assert sin_csrf.status_code == 403
+    inexistente = await cliente_api.post(
+        "/api/administracion/usuarios/999999999/cerrar-sesiones", headers=cabecera_csrf(cliente_api)
+    )
+    assert inexistente.status_code == 404
+
+
+@requiere_postgresql
+async def test_s2_04_la_sesion_cerrada_ya_no_entra(cliente_api, sesion_bd):  # noqa: F811
+    """El usuario afectado pierde el acceso con su cookie y debe iniciar sesión otra vez."""
+    afectado = await entrar(cliente_api, sesion_bd, roles=("USUARIO",))
+    assert (await cliente_api.get("/api/auth/yo")).status_code == 200
+
+    await servicio.cerrar_sesiones(sesion_bd, usuario_id=afectado.id, actor=ACTOR_PRUEBAS)
+
+    assert (await cliente_api.get("/api/auth/yo")).status_code == 401
+    assert (await ultimo_evento(sesion_bd, "SESIONES_CERRADAS")).detalle["operador"] == "pruebas"
+
+
+@requiere_postgresql
+async def test_s2_04_un_usuario_sin_permiso_no_cierra_sesiones(cliente_api, sesion_bd):  # noqa: F811
+    otro = await crear_usuario(sesion_bd)
+    await entrar(cliente_api, sesion_bd, roles=("USUARIO",))
+    respuesta = await cliente_api.post(
+        f"/api/administracion/usuarios/{otro.id}/cerrar-sesiones", headers=cabecera_csrf(cliente_api)
+    )
+    assert respuesta.status_code == 403

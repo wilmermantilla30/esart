@@ -24,6 +24,7 @@ export const NOMBRES_ACCION: Readonly<Record<string, string>> = {
   USUARIO_DESACTIVADO: 'Usuario desactivado',
   CONTRASENA_RESTABLECIDA: 'Contraseña restablecida',
   CONTRASENA_CAMBIADA: 'Contraseña cambiada',
+  SESIONES_CERRADAS: 'Sesiones de usuario cerradas',
   IMPORTACION_EXCEL: 'Importación de Excel',
   PARAMETROS_ACTUALIZADOS: 'Regla de habilitación modificada',
   PLANTILLA_PUBLICADA: 'Plantilla publicada',

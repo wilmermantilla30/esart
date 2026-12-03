@@ -115,6 +115,8 @@ export interface UsuarioGestion {
   nombre_completo: string | null;
   requiere_cambio_contrasena: boolean;
   ultimo_acceso_en: string | null;
+  /** Sesiones abiertas ahora (S2-04): el botón "Cerrar sesiones" solo aparece si hay alguna. */
+  sesiones_abiertas: number;
 }
 
 /** Persona encontrada al buscar una cédula para crearle usuario (militar o instructor civil). */

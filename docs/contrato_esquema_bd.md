@@ -2,7 +2,7 @@
 
 **Proyecto:** ESART — Verificación de habilitación de artilleros (Escuela de Artillería)
 **Base de datos:** `esart_db` (PostgreSQL, independiente de Vulcano)
-**Versión del contrato:** 1.13 — aprobada por SS.Mantilla y SV.Valbuena (HU-02); actualizada tras HU-04 y HU-05
+**Versión del contrato:** 1.14 — aprobada por SS.Mantilla y SV.Valbuena (HU-02); actualizada tras HU-04 y HU-05
 **Fecha:** 2026-11-14
 
 > **Propósito de este documento.** Fijar *antes de programar* los nombres de tablas, columnas,
@@ -297,6 +297,8 @@ Reemplaza la propuesta `materias_curso` / `artillero_notas_materia`: se usan las
   con los 19 ítems iniciales de MAT-074 a 0,2632, e `items_entrega` (por entrega y alumno, qué ítem aprobó y con qué
   puntaje; borrado en cascada con la entrega). Una materia con ítems activos se califica por ítems y la registra el
   comandante del curso.
+- Cierre de las sesiones de un usuario *(S2-04, migración `p0027_cerrar_sesiones`)*: sin tablas nuevas; marca
+  `revocada` y `fecha_revocacion` en `sesiones_usuario`. Acción de auditoría `SESIONES_CERRADAS`.
 
 ---
 
@@ -425,3 +427,4 @@ reflejan esa aprobación; cualquier cambio posterior se hace por Pull Request a 
 | 1.11 | 2026-11-26 | §6.4: habilitación de materias y decisiones del Consejo Académico (S2-14, `p0024`) |
 | 1.12 | 2026-11-26 | §6.4: resultados finales y cierre del curso (S2-15, `p0025`) |
 | 1.13 | 2026-11-27 | §6.4: fase de campaña del CAPINTE por ítems (S2-16, `p0026`) |
+| 1.14 | 2026-12-03 | §6.4: cierre de las sesiones de un usuario desde Gestión de usuarios (S2-04, `p0027`) |

@@ -1,6 +1,6 @@
 """
 Administración de usuarios (HU-10): crear, activar/desactivar, restablecer y cambiar contraseña,
-desbloquear cuenta e IP, y listar.
+desbloquear cuenta e IP, cerrar sus sesiones abiertas (S2-04) y listar.
 
 Lo usan el panel web "Gestión de usuarios" y el comando de consola herramientas/administrar_usuarios.py.
 
@@ -17,7 +17,7 @@ import asyncio
 import re
 import unicodedata
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from fastapi import Request
 from sqlalchemy import func, select, text, update
@@ -67,6 +67,8 @@ class EstadoUsuario:
     nombre_completo: str | None = None
     requiere_cambio_contrasena: bool = False
     ultimo_acceso_en: datetime | None = None
+    # Sesiones sin revocar y con actividad dentro de la ventana de inactividad (S2-04).
+    sesiones_abiertas: int = 0
 
 
 @dataclass(frozen=True)
@@ -222,6 +224,7 @@ async def listar_usuarios(sesion: AsyncSession, texto: str | None = None) -> lis
         consulta = consulta.where(
             func.lower(Usuario.usuario).contains(patron) | Usuario.documento_identidad.contains(patron)
         )
+    sesiones_por_usuario = await _contar_sesiones_abiertas(sesion, ahora)
     resultado = []
     for usuario in await sesion.scalars(consulta):
         nombre_completo = await obtener_nombre_completo(sesion, usuario.documento_identidad, usuario.usuario)
@@ -239,9 +242,30 @@ async def listar_usuarios(sesion: AsyncSession, texto: str | None = None) -> lis
                 nombre_completo=None if nombre_completo == usuario.usuario else nombre_completo,
                 requiere_cambio_contrasena=usuario.requiere_cambio_contrasena,
                 ultimo_acceso_en=usuario.ultimo_acceso_en,
+                sesiones_abiertas=sesiones_por_usuario.get(usuario.id, 0),
             )
         )
     return resultado
+
+
+async def _contar_sesiones_abiertas(
+    sesion: AsyncSession, ahora: datetime, usuario_id: int | None = None
+) -> dict[int, int]:
+    """
+    Sesiones abiertas por usuario, en una sola consulta: sin revocar y con actividad dentro de la
+    ventana de inactividad. Una sesión vencida por inactividad solo se marca revocada cuando el
+    usuario vuelve a usarla (validar_sesion), por eso aquí se descarta por la fecha.
+    """
+    limite = ahora - timedelta(minutes=obtener_configuracion().minutos_inactividad_sesion)
+    consulta = (
+        select(SesionUsuario.usuario_id, func.count())
+        .where(SesionUsuario.revocada.is_(False), SesionUsuario.fecha_ultima_actividad > limite)
+        .group_by(SesionUsuario.usuario_id)
+    )
+    if usuario_id is not None:
+        consulta = consulta.where(SesionUsuario.usuario_id == usuario_id)
+    filas = await sesion.execute(consulta)
+    return {usuario_id: cantidad for usuario_id, cantidad in filas.all()}
 
 
 async def obtener_estado_usuario(sesion: AsyncSession, usuario_id: int) -> EstadoUsuario:
@@ -466,6 +490,28 @@ async def cambiar_contrasena_comprobada(
         {"usuario_afectado": nombre_usuario},
         confirmar=confirmar,
     )
+
+
+async def cerrar_sesiones(sesion: AsyncSession, *, usuario_id: int, actor: Actor) -> EstadoUsuario:
+    """
+    Cierra todas las sesiones del usuario (S2-04): sus navegadores piden iniciar sesión otra vez.
+    No cambia la contraseña ni el estado. Nadie se cierra a sí mismo desde aquí (para eso está
+    "Cerrar sesión"). Queda auditado como SESIONES_CERRADAS con cuántas estaban abiertas: el mismo
+    número que mostraba la tabla (las vencidas por inactividad no cuentan, aunque también se marcan).
+    """
+    usuario = await _obtener_usuario(sesion, usuario_id)
+    if actor.usuario_id == usuario_id:
+        raise ErrorAplicacion(409, "AUTOBLOQUEO", "Para cerrar su propia sesión use «Cerrar sesión».")
+    ahora = await sesion.scalar(text("SELECT now()"))
+    cerradas = (await _contar_sesiones_abiertas(sesion, ahora, usuario_id)).get(usuario_id, 0)
+    await _revocar_sesiones(sesion, usuario_id)
+    await _auditar(
+        sesion,
+        auditoria.SESIONES_CERRADAS,
+        actor,
+        {"usuario_afectado": usuario.usuario, "sesiones_cerradas": cerradas},
+    )
+    return await obtener_estado_usuario(sesion, usuario_id)
 
 
 async def desbloquear_usuario(sesion: AsyncSession, *, nombre_usuario: str, actor: Actor) -> EstadoUsuario:

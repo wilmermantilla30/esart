@@ -35,6 +35,12 @@
               "node_modules/@fontsource/radio-canada-big/600.css",
               "node_modules/@fontsource/red-hat-mono/500.css",
               "node_modules/@fontsource/red-hat-mono/600.css",
+              "node_modules/@fontsource/ibm-plex-sans/400.css",
+              "node_modules/@fontsource/ibm-plex-sans/500.css",
+              "node_modules/@fontsource/ibm-plex-sans/600.css",
+              "node_modules/@fontsource/ibm-plex-mono/500.css",
+              "node_modules/@fontsource/cinzel/600.css",
+              "node_modules/@fontsource/cinzel/700.css",
               "node_modules/material-symbols/outlined.css",
               "src/styles.css"
             ]

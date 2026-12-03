@@ -1,15 +1,19 @@
+/* Los colores salen de las variables del tema (styles.css) para seguir el modo claro u oscuro. */
 :host {
   position: relative;
   display: inline-flex;
-  color: #173b5e;
+  color: var(--color-azul-pizarra);
 }
 .seguridad-llave {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 9px 10px;
-  background: white;
-  border: 1px solid #dce5ed;
+  height: 32px;
+  padding: 0 8px;
+  /* El botón vive en la barra superior, que siempre es oscura. */
+  color: var(--color-sobre-barra);
+  background: var(--color-barra-activa);
+  border: 1px solid var(--color-barra-borde);
   border-radius: 8px;
   cursor: pointer;
   transition:
@@ -18,8 +22,8 @@
 }
 .seguridad-llave:hover,
 .seguridad-llave[aria-expanded='true'] {
-  background: #edf6fd;
-  border-color: #7daed0;
+  color: var(--color-azul-institucional);
+  border-color: var(--color-sobre-barra-suave);
 }
 .icono {
   width: 18px;
@@ -51,10 +55,10 @@
   max-height: calc(100dvh - 100px);
   overflow-y: auto;
   padding: 8px;
-  border: 1px solid #dce5ed;
+  border: 1px solid var(--color-gris-bordes);
   border-radius: 12px;
-  background: white;
-  box-shadow: 0 12px 34px #173b5e24;
+  background: var(--color-white);
+  box-shadow: 0 12px 34px #0f1e2e33;
   animation: desplegar 150ms ease-out;
 }
 .seguridad-cabecera {
@@ -69,7 +73,7 @@
 .seguridad-cabecera p {
   margin: 2px 0 0;
   font-size: 11px;
-  color: #587084;
+  color: color-mix(in srgb, var(--color-azul-pizarra) 75%, transparent);
 }
 .seguridad-estado {
   display: flex;
@@ -78,7 +82,7 @@
   margin: 4px 8px 8px;
   padding: 8px;
   border-radius: 6px;
-  background: #edf6fd;
+  background: var(--color-azul-hielo);
   font-size: 12px;
 }
 .indicador {
@@ -88,12 +92,12 @@
   background: currentColor;
 }
 .estado-activo {
-  color: #17644b;
-  background: #edf8f2;
+  color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 12%, transparent);
 }
 .estado-error {
-  color: #934727;
-  background: #fff5ed;
+  color: var(--color-error);
+  background: color-mix(in srgb, var(--color-error) 10%, transparent);
 }
 .seguridad-opcion {
   display: flex;
@@ -108,7 +112,7 @@
   transition: background 150ms;
 }
 .seguridad-opcion:hover {
-  background: #edf6fd;
+  background: var(--color-azul-hielo);
 }
 .seguridad-opcion:disabled {
   cursor: wait;
@@ -118,11 +122,11 @@
   margin: 8px 10px;
   font-size: 12px;
   line-height: 1.5;
-  color: #587084;
+  color: color-mix(in srgb, var(--color-azul-pizarra) 75%, transparent);
 }
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid #438abd;
+  outline: 2px solid var(--color-azul-institucional);
   outline-offset: 2px;
 }
 @keyframes desplegar {

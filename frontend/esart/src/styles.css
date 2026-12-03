@@ -9,6 +9,13 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/forms";
 
+/*
+ * Modo oscuro por clase: TemaService pone o quita la clase "dark" en <html> (botón sol/luna de
+ * la barra superior). Así las clases dark:... responden a la elección del usuario y no solo al
+ * tema del sistema operativo.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   /* --- Colores institucionales --- */
   --color-azul-institucional: #20a9d3;
@@ -97,6 +104,38 @@
   --text-code-md--line-height: 18px;
   --text-code-md--font-weight: 500;
 
+  /* --- Tema oscuro del inicio de sesión (diseño "Editorial con tarjeta derecha" de Stitch) --- */
+  --color-noche-fondo: #050a10;
+  --color-noche-superficie: #070d14;
+  --color-noche-tarjeta: #0f1822;
+  --color-noche-borde: #233243;
+  --color-noche-linea: #1c2938;
+  --color-noche-texto: #e2e8f0;
+  --color-noche-texto-claro: #cdd8e3;
+  --color-noche-texto-suave: #94a3b8;
+  --color-noche-primario: #2fb4dc;
+  --color-noche-sobre-primario: #03161e;
+  --color-noche-exito: #5fd98c;
+  --color-noche-exito-fondo: #0e2418;
+  --color-noche-advertencia: #f2b34a;
+  --color-noche-advertencia-fondo: #2a1d0c;
+  --color-noche-error: #f87171;
+  --color-noche-error-fondo: #2e1214;
+
+  /* --- Barra superior de la plataforma (diseño "Panel principal" de Stitch) --- */
+  --color-barra: #0f1e2e;
+  --color-barra-activa: #1a2f45;
+  --color-barra-borde: #233243;
+  --color-sobre-barra: #cdd8e3;
+  --color-sobre-barra-suave: #94a3b8;
+  /* Fondo de las páginas internas (detrás de las tarjetas) */
+  --color-fondo-plataforma: #eef1f4;
+
+  /* --- Fuentes del inicio de sesión (instaladas con @fontsource, ver angular.json) --- */
+  --font-plex: "IBM Plex Sans", sans-serif;
+  --font-plex-mono: "IBM Plex Mono", monospace;
+  --font-cinzel: "Cinzel", serif;
+
   /* --- Transiciones --- */
   --ease-state-change: cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -145,4 +184,64 @@ button.esart-boton-verde:disabled {
     transition-duration: 0ms !important;
     animation-duration: 0ms !important;
   }
+}
+
+/*
+ * ============ Modo oscuro ============
+ * Tailwind 4 pinta cada clase con la variable de su color (bg-white usa var(--color-white)).
+ * Al cambiar aquí las variables, las pantallas que todavía no tienen su diseño oscuro propio
+ * también se oscurecen: fondos claros pasan a superficies oscuras y textos oscuros a claros.
+ * Los valores salen de la paleta oscura de los diseños de Stitch.
+ */
+.dark {
+  color-scheme: dark;
+
+  /* Superficies y textos institucionales */
+  --color-white: #0f1822;
+  --color-azul-hielo: #10283a;
+  --color-gris-claro: #15202d;
+  --color-gris-bordes: #233243;
+  --color-azul-pizarra: #cbd5e1;
+  --color-negro-institucional: #e2e8f0;
+  --color-azul-institucional: #2fb4dc;
+
+  /* Barra superior (más profunda que las superficies) */
+  --color-barra: #050a10;
+  --color-barra-activa: #101f30;
+  --color-barra-borde: #1c2938;
+  --color-fondo-plataforma: #070d14;
+
+  /* Estados con más luz para que se lean sobre fondo oscuro */
+  --color-success: #5fd98c;
+  --color-warning: #f2b34a;
+  --color-error: #f87171;
+  --color-info: #6ec2f7;
+
+  /* Colores de Tailwind que usan algunas pantallas */
+  --color-slate-50: #131e2b;
+  --color-slate-100: #15202d;
+  --color-slate-200: #233243;
+  --color-slate-500: #94a3b8;
+  --color-slate-600: #a7b4c5;
+  --color-slate-700: #cbd5e1;
+  --color-slate-800: #e2e8f0;
+  --color-slate-950: #f1f5f9;
+  --color-emerald-50: #0e2418;
+  --color-emerald-100: #12301f;
+  --color-emerald-200: #1d4a31;
+  --color-emerald-700: #5fd98c;
+  --color-emerald-800: #86e5a9;
+  --color-blue-50: #0c2033;
+  --color-blue-100: #102a42;
+  --color-blue-200: #1b3d5c;
+  --color-blue-700: #6ec2f7;
+  --color-blue-800: #9ad5fa;
+  --color-sky-100: #102a42;
+  --color-sky-200: #1b3d5c;
+  --color-sky-600: #6ec2f7;
+  --color-rose-50: #2e1214;
+  --color-rose-100: #3a171a;
+  --color-rose-200: #5a2226;
+  --color-rose-700: #f87171;
+  --color-red-600: #f87171;
 }

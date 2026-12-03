@@ -304,7 +304,16 @@
                   {{ estadoDeUsuario(usuario).texto }}
                 </span>
               </td>
-              <td class="py-2 px-4 whitespace-nowrap">{{ fecha(usuario.ultimo_acceso_en) }}</td>
+              <td class="py-2 px-4 whitespace-nowrap">
+                {{ fecha(usuario.ultimo_acceso_en) }}
+                <!-- S2-04: sesiones abiertas ahora (sin revocar y dentro de la ventana de inactividad). -->
+                @if (usuario.sesiones_abiertas > 0) {
+                  <div class="text-xs text-success flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">devices</span>
+                    {{ textoSesiones(usuario.sesiones_abiertas) }}
+                  </div>
+                }
+              </td>
               @if (puedeActualizar()) {
                 <td class="py-2 px-4">
                   <div class="flex justify-end gap-1.5">
@@ -314,6 +323,12 @@
                       </button>
                     }
                     @if (usuario.usuario !== miUsuario()) {
+                      <!-- S2-04: solo si tiene sesiones abiertas; las propias se cierran con "Cerrar sesión". -->
+                      @if (usuario.sesiones_abiertas > 0) {
+                        <button type="button" (click)="aplicar(usuario, 'cerrar-sesiones')" [disabled]="ocupado() === usuario.id" class="py-1 px-2 border border-gris-bordes rounded-sm text-xs font-semibold hover:border-azul-institucional" title="Obliga a iniciar sesión otra vez en todos sus equipos">
+                          Cerrar sesiones
+                        </button>
+                      }
                       <button type="button" (click)="abrirRestablecer(usuario)" [disabled]="ocupado() === usuario.id" class="py-1 px-2 border border-gris-bordes rounded-sm text-xs font-semibold hover:border-azul-institucional">
                         Restablecer contraseña
                       </button>

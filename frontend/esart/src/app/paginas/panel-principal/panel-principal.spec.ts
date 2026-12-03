@@ -10,6 +10,7 @@ import {
   colorDeCelda,
   gruposDeGrados,
   porcentaje,
+  saludoSegunHora,
 } from './panel-principal';
 
 describe('Panel principal: lista de años', () => {
@@ -76,5 +77,14 @@ describe('EstadisticasService', () => {
     backend.expectOne('/api/estadisticas/panel?anio=2026&semestre=2').flush({});
     servicio.panel(null, null).subscribe();
     backend.expectOne('/api/estadisticas/panel').flush({});
+  });
+});
+
+describe('Panel principal: saludo', () => {
+  it('saluda según la hora local', () => {
+    expect(saludoSegunHora(7)).toBe('Buenos días');
+    expect(saludoSegunHora(12)).toBe('Buenas tardes');
+    expect(saludoSegunHora(18)).toBe('Buenas tardes');
+    expect(saludoSegunHora(19)).toBe('Buenas noches');
   });
 });
