@@ -50,7 +50,9 @@
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{
             consultando() ? 'progress_activity' : 'manage_search'
           }}</span>
-          <span class="whitespace-nowrap">{{ consultando() ? 'Verificando…' : 'Consultar cédula' }}</span>
+          <span class="whitespace-nowrap">{{
+            consultando() ? 'Verificando…' : 'Consultar cédula'
+          }}</span>
         </button>
         @if (resultado() || error()) {
           <button
@@ -112,7 +114,8 @@
               @if (verificado.artillero.unidad_militar?.sigla; as sigla) {
                 · {{ sigla }}
               }
-              · Servicio {{ verificado.artillero.estado_servicio === 'ACTIVO' ? 'activo' : 'inactivo' }}
+              · Servicio
+              {{ verificado.artillero.estado_servicio === 'ACTIVO' ? 'activo' : 'inactivo' }}
             </p>
           </div>
         </div>
@@ -164,8 +167,22 @@
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{
                   generando() ? 'progress_activity' : 'download'
                 }}</span>
-                <span class="whitespace-nowrap">{{ generando() ? 'Generando…' : 'Generar documento' }}</span>
+                <span class="whitespace-nowrap">{{
+                  generando() ? 'Generando…' : 'Generar documento'
+                }}</span>
               </button>
+              @if (esFirmable()) {
+                <button
+                  type="button"
+                  (click)="firmandoEnCelular.set(true)"
+                  class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-azul-institucional text-azul-institucional text-[13px] font-semibold hover:bg-azul-hielo transition-colors"
+                >
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true"
+                    >phone_iphone</span
+                  >
+                  <span class="whitespace-nowrap">Firma electrónica</span>
+                </button>
+              }
             </div>
           </div>
           <span class="text-xs text-azul-pizarra/60"
@@ -179,8 +196,12 @@
 
       <!-- Por qué no está habilitado (motivos que entrega el servidor) -->
       @if (verificado.resultado === 'NO_APTO' && verificado.motivos.length) {
-        <div class="rounded-xl bg-error/10 border border-error/30 text-error px-4 py-2.5 flex items-start gap-2.5">
-          <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">error</span>
+        <div
+          class="rounded-xl bg-error/10 border border-error/30 text-error px-4 py-2.5 flex items-start gap-2.5"
+        >
+          <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true"
+            >error</span
+          >
           <ul class="text-[13px] font-medium space-y-0.5">
             @for (motivo of verificado.motivos; track motivo) {
               <li>{{ motivo }}</li>
@@ -204,7 +225,9 @@
 
     <!-- Criterios de habilitación -->
     <section class="bg-white rounded-2xl border border-gris-bordes shadow-sm overflow-hidden">
-      <div class="px-5 py-3 border-b border-gris-bordes flex flex-wrap items-center justify-between gap-2">
+      <div
+        class="px-5 py-3 border-b border-gris-bordes flex flex-wrap items-center justify-between gap-2"
+      >
         <h3 class="font-headline font-semibold text-base text-negro-institucional">
           Criterios de habilitación
         </h3>
@@ -216,7 +239,10 @@
         <ul class="flex flex-col gap-2">
           @for (criterio of obligatorios(); track criterio.descripcion) {
             <ng-container
-              *ngTemplateOutlet="filaCriterio; context: { $implicit: criterio, etiqueta: 'Obligatorio' }"
+              *ngTemplateOutlet="
+                filaCriterio;
+                context: { $implicit: criterio, etiqueta: 'Obligatorio' }
+              "
             />
           }
         </ul>
@@ -226,7 +252,10 @@
         <ul class="flex flex-col gap-2">
           @for (criterio of alternativos(); track criterio.descripcion) {
             <ng-container
-              *ngTemplateOutlet="filaCriterio; context: { $implicit: criterio, etiqueta: 'Alternativo' }"
+              *ngTemplateOutlet="
+                filaCriterio;
+                context: { $implicit: criterio, etiqueta: 'Alternativo' }
+              "
             />
           }
         </ul>
@@ -244,7 +273,9 @@
           >{{ criterio.cumple ? 'check_circle' : 'cancel' }}</span
         >
         <div class="min-w-0">
-          <p class="font-semibold text-[13px] text-negro-institucional">{{ criterio.descripcion }}</p>
+          <p class="font-semibold text-[13px] text-negro-institucional">
+            {{ criterio.descripcion }}
+          </p>
           @if (criterio.detalle) {
             <p class="text-[13px] text-azul-pizarra/80">{{ criterio.detalle }}</p>
           }
@@ -269,22 +300,43 @@
             <table class="w-full border-collapse text-left">
               <thead class="bg-gris-claro border-b border-gris-bordes">
                 <tr class="h-9">
-                  <th scope="col" class="px-4 text-xs font-semibold uppercase tracking-wider text-azul-pizarra/70">Curso</th>
-                  <th scope="col" class="px-4 text-xs font-semibold uppercase tracking-wider text-azul-pizarra/70">Finalizó</th>
-                  <th scope="col" class="px-4 text-xs font-semibold uppercase tracking-wider text-azul-pizarra/70">Estado</th>
+                  <th
+                    scope="col"
+                    class="px-4 text-xs font-semibold uppercase tracking-wider text-azul-pizarra/70"
+                  >
+                    Curso
+                  </th>
+                  <th
+                    scope="col"
+                    class="px-4 text-xs font-semibold uppercase tracking-wider text-azul-pizarra/70"
+                  >
+                    Finalizó
+                  </th>
+                  <th
+                    scope="col"
+                    class="px-4 text-xs font-semibold uppercase tracking-wider text-azul-pizarra/70"
+                  >
+                    Estado
+                  </th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gris-bordes">
                 @for (curso of verificado.cursos; track $index) {
                   <tr class="hover:bg-gris-claro/50 transition-colors">
                     <td class="px-4 py-2.5 text-[13px]">
-                      <span class="font-semibold text-negro-institucional">{{ curso.codigo ?? '—' }}</span>
+                      <span class="font-semibold text-negro-institucional">{{
+                        curso.codigo ?? '—'
+                      }}</span>
                       @if (curso.habilitante) {
-                        <span class="ml-1 text-[11px] font-semibold text-azul-institucional">habilitante</span>
+                        <span class="ml-1 text-[11px] font-semibold text-azul-institucional"
+                          >habilitante</span
+                        >
                       }
                       <span class="block text-xs text-azul-pizarra/60">{{ curso.nombre }}</span>
                     </td>
-                    <td class="px-4 py-2.5 font-plex-mono text-[13px] tabular-nums text-azul-pizarra/80 whitespace-nowrap">
+                    <td
+                      class="px-4 py-2.5 font-plex-mono text-[13px] tabular-nums text-azul-pizarra/80 whitespace-nowrap"
+                    >
                       {{ fecha(curso.fecha_fin) }}
                     </td>
                     <td class="px-4 py-2.5"><esart-insignia-estado [estado]="curso.estado" /></td>
@@ -300,7 +352,9 @@
 
       <section class="bg-white rounded-2xl border border-gris-bordes shadow-sm overflow-hidden">
         <div class="px-5 py-3 border-b border-gris-bordes flex items-center justify-between gap-2">
-          <h3 class="font-headline font-semibold text-base text-negro-institucional">Reentrenamientos</h3>
+          <h3 class="font-headline font-semibold text-base text-negro-institucional">
+            Reentrenamientos
+          </h3>
           <span class="text-xs font-semibold text-azul-pizarra/60"
             >{{ verificado.reentrenamientos.length }} certificado(s)</span
           >
@@ -310,14 +364,37 @@
             <table class="w-full border-collapse text-left">
               <thead class="bg-gris-claro border-b border-gris-bordes">
                 <tr class="h-9">
-                  <th scope="col" class="px-4 text-xs font-semibold uppercase tracking-wider text-azul-pizarra/70">Certificado</th>
-                  <th scope="col" class="px-4 text-xs font-semibold uppercase tracking-wider text-azul-pizarra/70">Expedido</th>
-                  <th scope="col" class="px-4 text-xs font-semibold uppercase tracking-wider text-azul-pizarra/70">Vence</th>
-                  <th scope="col" class="px-4 text-xs font-semibold uppercase tracking-wider text-azul-pizarra/70">Estado</th>
+                  <th
+                    scope="col"
+                    class="px-4 text-xs font-semibold uppercase tracking-wider text-azul-pizarra/70"
+                  >
+                    Certificado
+                  </th>
+                  <th
+                    scope="col"
+                    class="px-4 text-xs font-semibold uppercase tracking-wider text-azul-pizarra/70"
+                  >
+                    Expedido
+                  </th>
+                  <th
+                    scope="col"
+                    class="px-4 text-xs font-semibold uppercase tracking-wider text-azul-pizarra/70"
+                  >
+                    Vence
+                  </th>
+                  <th
+                    scope="col"
+                    class="px-4 text-xs font-semibold uppercase tracking-wider text-azul-pizarra/70"
+                  >
+                    Estado
+                  </th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gris-bordes">
-                @for (certificado of verificado.reentrenamientos; track certificado.numero_certificado) {
+                @for (
+                  certificado of verificado.reentrenamientos;
+                  track certificado.numero_certificado
+                ) {
                   <tr class="hover:bg-gris-claro/50 transition-colors">
                     <td class="px-4 py-2.5 text-[13px]">
                       <span class="font-plex-mono font-medium text-negro-institucional">{{
@@ -327,20 +404,28 @@
                         >{{ certificado.tipo }} · {{ certificado.calibre }}</span
                       >
                     </td>
-                    <td class="px-4 py-2.5 font-plex-mono text-[13px] tabular-nums text-azul-pizarra/80 whitespace-nowrap">
+                    <td
+                      class="px-4 py-2.5 font-plex-mono text-[13px] tabular-nums text-azul-pizarra/80 whitespace-nowrap"
+                    >
                       {{ fecha(certificado.fecha_expedicion) }}
                     </td>
-                    <td class="px-4 py-2.5 font-plex-mono text-[13px] tabular-nums text-azul-pizarra/80 whitespace-nowrap">
+                    <td
+                      class="px-4 py-2.5 font-plex-mono text-[13px] tabular-nums text-azul-pizarra/80 whitespace-nowrap"
+                    >
                       {{ fecha(certificado.fecha_vencimiento) }}
                     </td>
-                    <td class="px-4 py-2.5"><esart-insignia-estado [estado]="certificado.estado" /></td>
+                    <td class="px-4 py-2.5">
+                      <esart-insignia-estado [estado]="certificado.estado" />
+                    </td>
                   </tr>
                 }
               </tbody>
             </table>
           </div>
         } @else {
-          <p class="px-5 py-4 text-[13px] text-azul-pizarra/60">No tiene reentrenamientos registrados.</p>
+          <p class="px-5 py-4 text-[13px] text-azul-pizarra/60">
+            No tiene reentrenamientos registrados.
+          </p>
         }
       </section>
     </div>
@@ -349,3 +434,11 @@
     <esart-historial-academico [cursos]="verificado.historial_academico" />
   }
 </div>
+
+@if (firmandoEnCelular()) {
+  <esart-solicitud-firma
+    [cedula]="cedulaConsultada"
+    [tipo]="$any(tipoDocumento())"
+    (cerrar)="firmandoEnCelular.set(false)"
+  />
+}

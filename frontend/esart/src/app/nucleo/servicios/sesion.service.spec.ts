@@ -27,20 +27,18 @@ describe('SesionService', () => {
   it('usa los permisos completos de ADMINISTRADOR resueltos por el backend', () => {
     sesion.renovarSesion().subscribe();
     const codigos = ['USUARIOS', 'PERMISOS', 'AUDITORIA', 'PERSONAL_CARGUE_EXCEL'];
-    backend
-      .expectOne('/api/auth/yo')
-      .flush({
-        ...usuarioDePrueba,
-        rol: 'ADMINISTRADOR',
-        permisos: codigos,
-        menu: codigos.map((codigo) => ({
-          codigo,
-          nombre: codigo,
-          ruta: '/modulo/' + codigo,
-          operaciones: ['crear', 'leer', 'actualizar', 'eliminar'],
-          hijos: [],
-        })),
-      });
+    backend.expectOne('/api/auth/yo').flush({
+      ...usuarioDePrueba,
+      rol: 'ADMINISTRADOR',
+      permisos: codigos,
+      menu: codigos.map((codigo) => ({
+        codigo,
+        nombre: codigo,
+        ruta: '/modulo/' + codigo,
+        operaciones: ['crear', 'leer', 'actualizar', 'eliminar'],
+        hijos: [],
+      })),
+    });
     for (const codigo of codigos) {
       expect(sesion.tienePermiso(codigo)).toBe(true);
       for (const operacion of ['crear', 'leer', 'actualizar', 'eliminar'])
@@ -257,6 +255,23 @@ describe('SesionService', () => {
     expect(sesion.puede('MALLAS_CURRICULARES', 'actualizar')).toBe(true);
     expect(sesion.puede('MALLAS_CURRICULARES', 'crear')).toBe(false);
     expect(sesion.puede('USUARIOS', 'leer')).toBe(false);
+  });
+
+  it('puede() también lee los permisos especiales (sin pantalla) como Firma documental', () => {
+    sesion.comprobarSesion().subscribe();
+    backend.expectOne('/api/auth/yo').flush({
+      ...usuarioDePrueba,
+      permisos: ['FIRMA_DOCUMENTOS', 'VER_DOCUMENTO_COMPLETO'],
+      permisos_especiales: {
+        FIRMA_DOCUMENTOS: ['crear', 'leer'],
+        VER_DOCUMENTO_COMPLETO: ['leer'],
+      },
+      menu: [],
+      expira_por_inactividad_segundos: 1800,
+    });
+    expect(sesion.puede('FIRMA_DOCUMENTOS', 'crear')).toBe(true);
+    expect(sesion.puede('FIRMA_DOCUMENTOS', 'eliminar')).toBe(false);
+    expect(sesion.puede('VER_DOCUMENTO_COMPLETO', 'crear')).toBe(false);
   });
 
   it('comprobarSesion responde false (sin lanzar error) si no hay sesión', () => {

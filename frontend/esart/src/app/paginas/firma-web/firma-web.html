@@ -1,0 +1,250 @@
+<main class="min-h-screen bg-azul-hielo/40 px-4 py-8 text-negro-institucional">
+  <section
+    class="mx-auto max-w-4xl overflow-hidden rounded-2xl border border-gris-bordes bg-white shadow-sm"
+  >
+    <header
+      class="flex flex-wrap items-start justify-between gap-3 bg-azul-institucional px-5 py-5 text-white sm:px-8"
+    >
+      <div>
+        <h1 class="font-headline text-2xl font-bold">Firma electrónica</h1>
+        @if (resumen(); as datos) {
+          <p class="mt-1 text-sm">{{ datos.numero }} · {{ datos.firmante }}</p>
+        }
+      </div>
+      <a routerLink="/" class="rounded border border-white/60 px-3 py-2 text-sm">
+        {{ firmada() ? 'Volver a ESART' : 'Cancelar' }}
+      </a>
+    </header>
+
+    <ol
+      class="grid grid-cols-2 gap-3 border-b border-gris-bordes px-5 py-4 text-sm sm:grid-cols-4 sm:px-8"
+      aria-label="Pasos de firma"
+    >
+      @for (nombre of pasos; track nombre; let i = $index) {
+        <li
+          class="flex items-center gap-2 text-azul-pizarra"
+          [attr.aria-current]="paso() === i + 1 ? 'step' : null"
+          [class.font-bold]="paso() === i + 1"
+        >
+          <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-azul-hielo">{{
+            i + 1
+          }}</span>
+          {{ nombre }}
+        </li>
+      }
+    </ol>
+
+    <div class="space-y-4 p-5 sm:p-8" [attr.aria-busy]="ocupado() || cargandoPagina()">
+      @if (error(); as mensaje) {
+        <p role="alert" class="rounded-lg border border-error/40 bg-error/10 p-3 text-sm">
+          {{ mensaje }}
+        </p>
+      }
+      @if (reconectando()) {
+        <p role="status">No se pudo consultar el estado. Reintentando…</p>
+      } @else if (!resumen() && ocupado()) {
+        <p role="status">Cargando solicitud…</p>
+      }
+
+      @if (!resumen() && error() && !ocupado()) {
+        <button type="button" (click)="consultarResumen()">Volver a consultar la solicitud</button>
+      }
+
+      <div [hidden]="paso() !== 1 || !disponible()" class="space-y-3">
+        @if (!rubrica() && !reconectando()) {
+          <p role="status">Escanee el código QR, dibuje la rúbrica en el celular y envíela.</p>
+        } @else if (rubrica()) {
+          <button type="button" [disabled]="ocupado()" (click)="ubicar()">Volver a cargar el PDF</button>
+        }
+      </div>
+
+      <div [hidden]="paso() !== 2 || !disponible()" class="space-y-3">
+        <p class="text-sm text-azul-pizarra">
+          Rúbrica recibida. Arrastre la rúbrica o use las flechas del teclado. Ajuste el tamaño y elija la página.
+        </p>
+        <div class="flex flex-wrap items-center gap-2 text-sm">
+          <button
+            type="button"
+            class="rounded border px-3 py-2 disabled:opacity-50"
+            aria-label="Página anterior"
+            [disabled]="ubicacion().pagina <= 1 || ocupado() || cargandoPagina()"
+            (click)="navegar(-1)"
+          >
+            ‹
+          </button>
+          <span>Página {{ ubicacion().pagina }} de {{ paginas() }}</span>
+          <button
+            type="button"
+            class="rounded border px-3 py-2 disabled:opacity-50"
+            aria-label="Página siguiente"
+            [disabled]="ubicacion().pagina >= paginas() || ocupado() || cargandoPagina()"
+            (click)="navegar(1)"
+          >
+            ›
+          </button>
+          <button
+            type="button"
+            class="rounded border px-3 py-2"
+            [disabled]="ocupado() || cargandoPagina() || !anchoVista()"
+            aria-label="Reducir zoom"
+            (click)="ampliar(-0.25)"
+          >
+            −
+          </button>
+          <span>Zoom {{ zoom() * 100 }} %</span>
+          <button
+            type="button"
+            class="rounded border px-3 py-2"
+            [disabled]="ocupado() || cargandoPagina() || !anchoVista()"
+            aria-label="Aumentar zoom"
+            (click)="ampliar(0.25)"
+          >
+            +
+          </button>
+          <label class="flex items-center gap-2">
+            Tamaño
+            <input
+              type="range"
+              min="0.05"
+              max="0.8"
+              step="0.005"
+              [value]="ubicacion().ancho"
+              [disabled]="ocupado() || cargandoPagina() || !anchoVista()"
+              (input)="cambiarTamano($any($event.target).valueAsNumber)"
+            />
+          </label>
+        </div>
+        @if (ocupado() || cargandoPagina()) {
+          <p class="text-sm" role="status">Cargando PDF o confirmando ubicación…</p>
+        }
+        @if (!anchoVista() && !ocupado() && !cargandoPagina()) {
+          <button type="button" (click)="mostrarPagina()">Volver a cargar la página</button>
+        }
+        <div #visor class="max-h-[55vh] overflow-auto rounded-lg bg-gris-bordes/30">
+          <div #hoja class="relative mx-auto w-fit" [style.width.px]="anchoVista()">
+            <canvas
+              #vista
+              class="block w-full"
+              [style.height.px]="anchoVista() / proporcionPagina()"
+              aria-label="Vista previa de la página del PDF"
+            ></canvas>
+            @if (anchoVista() && !cargandoPagina()) {
+              <div
+                class="absolute touch-none select-none"
+                [style.left.%]="ubicacion().x * 100"
+                [style.top.%]="ubicacion().y * 100"
+                [style.width.%]="ubicacion().ancho * 100"
+                [style.height.%]="ubicacion().alto * 100"
+              >
+                <img
+                  [src]="rubrica()"
+                  alt=""
+                  draggable="false"
+                  class="pointer-events-none absolute inset-0 h-full w-full object-contain"
+                />
+                <button
+                  type="button"
+                  class="absolute inset-0 cursor-move border-2 border-dashed border-azul-institucional"
+                  aria-label="Mover rúbrica"
+                  [disabled]="ocupado()"
+                  (keydown)="moverTeclado($event)"
+                  (pointerdown)="empezarMovimiento($event)"
+                  (pointermove)="mover($event)"
+                  (pointerup)="terminarMovimiento($event)"
+                  (pointercancel)="terminarMovimiento($event)"
+                  (lostpointercapture)="terminarMovimiento($event)"
+                >
+                </button>
+                <button
+                  type="button"
+                  class="absolute -bottom-2 -right-2 h-5 w-5 cursor-nwse-resize rounded bg-azul-institucional"
+                  aria-label="Arrastrar para cambiar tamaño"
+                  [disabled]="ocupado()"
+                  (pointerdown)="empezarMovimiento($event, true)"
+                  (pointermove)="mover($event)"
+                  (pointerup)="terminarMovimiento($event)"
+                  (pointercancel)="terminarMovimiento($event)"
+                  (lostpointercapture)="terminarMovimiento($event)"
+                ></button>
+              </div>
+            }
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <button
+            type="button"
+            class="rounded bg-azul-institucional px-4 py-2 text-white disabled:opacity-60"
+            [disabled]="ocupado() || cargandoPagina() || !anchoVista()"
+            (click)="confirmar()"
+          >
+            Confirmar ubicación
+          </button>
+        </div>
+      </div>
+
+      @if (paso() === 3 && disponible()) {
+        <form class="max-w-xl space-y-4" (submit)="$event.preventDefault(); firmar()">
+          <p class="text-sm">Ubicación confirmada en la página {{ ubicacion().pagina }}.</p>
+          <label class="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              [checked]="acepto()"
+              (change)="acepto.set($any($event.target).checked)"
+            />
+            {{ resumen()?.texto_consentimiento }}
+          </label>
+          <label class="block">
+            <span class="block text-sm font-semibold">Código del autenticador de ESART</span>
+            <input
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="6"
+              class="mt-1 w-48 rounded border px-3 py-2"
+              [value]="codigo()"
+              (input)="
+                codigo.set(
+                  $any($event.target)
+                    .value.replace(/[^0-9]/g, '')
+                    .slice(0, 6)
+                )
+              "
+            />
+          </label>
+          <div class="flex flex-wrap gap-3">
+            <button type="button" class="rounded border px-4 py-2" (click)="anterior()">
+              Reubicar firma
+            </button>
+            <button
+              type="submit"
+              class="rounded bg-azul-institucional px-4 py-2 text-white disabled:opacity-60"
+              [disabled]="!acepto() || codigo().length !== 6 || ocupado()"
+            >
+              Verificar y firmar
+            </button>
+          </div>
+        </form>
+      }
+
+      @if (paso() === 4) {
+        @if (firmada()) {
+          <p role="status" class="rounded-lg border border-success/40 bg-success/10 p-3">
+            Documento firmado correctamente.
+            @if (referencia()) {
+              Código de verificación: {{ referencia() }}.
+            }
+          </p>
+          <button
+            type="button"
+            class="rounded bg-azul-institucional px-4 py-2 text-white disabled:opacity-60"
+            [disabled]="ocupado()"
+            (click)="descargar()"
+          >
+            Descargar PDF firmado
+          </button>
+        } @else {
+          <p role="status">Verificando identidad y generando el documento firmado…</p>
+        }
+      }
+    </div>
+  </section>
+</main>

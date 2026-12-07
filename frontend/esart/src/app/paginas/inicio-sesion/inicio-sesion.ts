@@ -28,6 +28,7 @@ import {
 import { Totp } from '../totp/totp';
 import { SesionService } from '../../nucleo/servicios/sesion.service';
 import { EstadoConexion, SaludService } from '../../nucleo/servicios/salud.service';
+import { ToastService } from '../../compartido/toast/toast.service';
 import { Captcha } from '../inicio-sesion/captcha/captcha'; //importación del captcha
 import { VentanaBloqueo } from '../inicio-sesion/ventana-bloqueo/ventana-bloqueo'; //importacion de la ventan de bloqueo
 
@@ -47,6 +48,12 @@ export const LONGITUD_MAXIMA_CONTRASENA = 72;
  * Solo envía usuario y contraseña al backend y muestra el resultado. Nunca guarda la
  * contraseña: el campo se vacía después de cada intento fallido.
  */
+/** Motivos de rechazo que se informan con un toast (decisión del usuario, 2026-11-21). */
+const TITULOS_CREDENCIALES: Record<string, string> = {
+  USUARIO_NO_EXISTE: 'Usuario no encontrado',
+  CONTRASENA_INCORRECTA: 'Contraseña incorrecta',
+};
+
 @Component({
   selector: 'esart-inicio-sesion',
   imports: [ReactiveFormsModule, Captcha, VentanaBloqueo, Totp],
@@ -55,6 +62,7 @@ export const LONGITUD_MAXIMA_CONTRASENA = 72;
 })
 export class InicioSesion {
   private readonly sesion = inject(SesionService);
+  private readonly toast = inject(ToastService);
   private readonly enrutador = inject(Router);
   private readonly rutaActual = inject(ActivatedRoute);
   private readonly destruccion = inject(DestroyRef);
@@ -390,13 +398,25 @@ export class InicioSesion {
           }
 
           // 2. ERRORES DE CAPTCHA O CREDENCIALES.
-          if (captcha && respuesta.estadoHttp === 401 && respuesta.codigo !== 'CAPTCHA_INVALIDO') {
+          // Usuario inexistente o contraseña incorrecta: aviso flotante (toast) con el motivo.
+          const tituloCredenciales = TITULOS_CREDENCIALES[respuesta.codigo];
+          if (
+            captcha &&
+            respuesta.estadoHttp === 401 &&
+            respuesta.codigo !== 'CAPTCHA_INVALIDO' &&
+            !tituloCredenciales
+          ) {
             respuesta.mensaje =
               'No se pudo validar el código o las credenciales. ' +
               'Ingrese nuevamente la contraseña y solicite un código nuevo.';
           }
 
-          this.errorServidor.set(respuesta);
+          if (tituloCredenciales) {
+            this.toast.mostrar(respuesta.mensaje, 'error', tituloCredenciales);
+            this.errorServidor.set(null);
+          } else {
+            this.errorServidor.set(respuesta);
+          }
 
           // 3. RESPETAR ESTADO CAPTCHA DEL BACKEND.
           const captchaObligatorio = respuesta.detalle?.['captcha_requerido'];

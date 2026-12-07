@@ -1,124 +1,86 @@
-"""
-Script maestro de documentos del artillero.
+"""Fachada pública estable del motor documental ESART."""
 
-Recibe la opción de reporte y delega en el script que la genera:
+# Las importaciones de esta fachada son reexportaciones públicas.
+# ruff: noqa: F401
 
-    Opción              Script                 Archivo que entrega
-    -----------------   --------------------   ------------------------------------------
-    DIPLOMA             diploma.py             diploma_<cédula>.pdf
-    OFICIO_REMISORIO    oficio_remisorio.py    oficio_remisorio_<cédula>.pdf
-    CERTIFICACION       certificacion.py       certificacion_<cédula>.pdf
+from importlib import import_module
 
-Para agregar un documento nuevo: crear su script con una función generar(datos) -> bytes y
-registrarlo en REPORTES. El endpoint y el selector del front toman la lista de aquí.
-
-Uso en código:
-    pdf, nombre = generar_documento("CERTIFICACION", datos)
-
-Uso en consola (PDF de ejemplo con datos ficticios, sin base de datos):
-    python -m aplicacion.reportes.maestro DIPLOMA ejemplo.pdf
-"""
-
-import re
-import sys
-from collections.abc import Callable
-from dataclasses import dataclass
-from datetime import date
-from pathlib import Path
-
-from aplicacion.reportes import certificacion, diploma, oficio_remisorio
-from aplicacion.reportes.comun import (
+from aplicacion.reportes.identidad_esart import (
+    CIUDAD,
+    ESCUELA,
+    ESCUELA_TEXTO,
+    FIRMANTE_CARGO,
+    FIRMANTE_NOMBRE,
+    INSTITUCION,
+    LEMA,
+    SISTEMA,
+)
+from aplicacion.reportes.motores.base import MotorDocumento
+from aplicacion.reportes.motores.pdf.decoracion import crear_decoracion, crear_franja
+from aplicacion.reportes.motores.pdf.firmas import representar_firma, representar_rubrica
+from aplicacion.reportes.motores.pdf.generador import GeneradorDocumentoBase
+from aplicacion.reportes.motores.pdf.motor_pdf import (
+    MotorPDF,
+    OpcionesPDF,
+    renderizar_pdf,
+)
+from aplicacion.reportes.motores.pdf.paginas import SeccionPDF, renderizar_paginas
+from aplicacion.reportes.motores.pdf.posicion import LienzoPagina, cargar_imagen_autorizada
+from aplicacion.reportes.motores.pdf.recursos import (
+    LienzoDocumento,
+    agrupar_firma,
+    imagen,
+    tabla_con_texto,
+    tabla_personalizada,
+)
+from aplicacion.reportes.motores.pdf.texto import (
+    ParagraphStyle,
+    color_pdf,
+    estilo_texto,
+    lista,
+    texto,
+)
+from aplicacion.reportes.nucleo.colores import ColorRGB, normalizar_color
+from aplicacion.reportes.nucleo.contratos import (
     CriterioDocumento,
     CursoDocumento,
     DatosDocumento,
     DocumentoNoDisponible,
+    ErrorGeneracionDocumento,
+    FirmaDocumento,
+    HistorialCursoDocumento,
+    MateriaDocumento,
     ReentrenamientoDocumento,
+    datos_a_json,
+    datos_desde_json,
+)
+from aplicacion.reportes.nucleo.geometria import CENTIMETRO as cm
+from aplicacion.reportes.nucleo.pagina import ConfiguracionPagina, crear_pagina
+from aplicacion.reportes.nucleo.posicion import Region
+from aplicacion.reportes.nucleo.tablas import EstiloCeldas
+from aplicacion.reportes.nucleo.texto import (
+    MESES,
+    ConfiguracionTexto,
+    escapar,
+    fecha_corta,
+    fecha_larga,
 )
 
 
-@dataclass(frozen=True)
-class Reporte:
-    nombre: str  # texto para el selector del front
-    archivo: str  # prefijo del nombre del PDF
-    generar: Callable[[DatosDocumento], bytes]
-
-
-REPORTES: dict[str, Reporte] = {
-    "DIPLOMA": Reporte("Diploma", "diploma", diploma.generar),
-    "OFICIO_REMISORIO": Reporte("Oficio remisorio", "oficio_remisorio", oficio_remisorio.generar),
-    "CERTIFICACION": Reporte("Certificación", "certificacion", certificacion.generar),
-}
-
-
-class ReporteDesconocido(ValueError):
-    """La opción recibida no está en REPORTES."""
-
-
-def generar_documento(opcion: str, datos: DatosDocumento) -> tuple[bytes, str]:
-    """
-    Genera el PDF de la opción indicada. Devuelve (bytes del PDF, nombre de archivo sugerido).
-
-    Lanza ReporteDesconocido si la opción no existe y DocumentoNoDisponible si el documento no
-    aplica a este artillero (por ejemplo, diploma sin curso aprobado).
-    """
-    clave = (opcion or "").strip().upper()
-    reporte = REPORTES.get(clave)
-    if reporte is None:
-        raise ReporteDesconocido(f"Opción de reporte desconocida: {opcion!r}. Use {', '.join(REPORTES)}.")
-    # La cédula puede venir enmascarada (****1234): el nombre del archivo solo usa caracteres seguros.
-    sufijo = re.sub(r"[^0-9A-Za-z]", "", datos.cedula)[-10:] or "artillero"
-    return reporte.generar(datos), f"{reporte.archivo}_{sufijo}.pdf"
-
-
-def datos_de_ejemplo() -> DatosDocumento:
-    """Artillero ficticio para probar los formatos desde la consola."""
-    return DatosDocumento(
-        cedula="1024589632",
-        grado="SS",
-        nombres="Carlos Andrés",
-        apellidos="Colorado Gil",
-        categoria="SUBOFICIAL",
-        unidad="Batallón de Artillería de Campaña N.º 5",
-        activo=True,
-        resultado="NO_APTO",
-        fecha_expedicion=date.today(),
-        numero="EJEMPLO-0001",
-        expedido_por="consola",
-        motivos=["El reentrenamiento venció el 01/10/2026."],
-        criterios=[
-            CriterioDocumento("Servicio activo", "OBLIGATORIO", True, "Activo"),
-            CriterioDocumento(
-                "Curso habilitante aprobado (SACLI o SACME)", "ALTERNATIVO", False, "Sin curso"
-            ),
-            CriterioDocumento("Reentrenamiento vigente (12 meses)", "ALTERNATIVO", False, "Vencido"),
-        ],
-        cursos=[
-            CursoDocumento(
-                "Curso básico de artillería", "CBA", "ESART", date(2025, 2, 3), date(2025, 6, 27), True
-            ),
-        ],
-        reentrenamientos=[
-            ReentrenamientoDocumento(
-                "RT-2025-001", "Campaña", "105 mm", date(2025, 10, 1), date(2026, 10, 1), "VENCIDO"
-            ),
-        ],
-    )
-
-
-def main(argumentos: list[str]) -> int:
-    if len(argumentos) != 2:
-        print(f"Uso: python -m aplicacion.reportes.maestro <{'|'.join(REPORTES)}> <salida.pdf>")
-        return 2
-    opcion, salida = argumentos
-    try:
-        pdf, _ = generar_documento(opcion, datos_de_ejemplo())
-    except (ReporteDesconocido, DocumentoNoDisponible) as error:
-        print(error)
-        return 1
-    Path(salida).write_bytes(pdf)
-    print(f"{opcion.upper()}: {len(pdf)} bytes -> {salida}")
-    return 0
+def __getattr__(nombre):
+    """Expone las entradas históricas sin introducir dependencias durante la carga del núcleo."""
+    if nombre in {"AZUL", "AZUL_CLARO", "GRIS", "VERDE", "ROJO", "DORADO"}:
+        return import_module("aplicacion.reportes.diseno_esart").color_institucional(nombre)
+    if nombre in {"bloque_firma", "color_institucional", "construir_pdf", "estilos", "tabla"}:
+        return getattr(import_module("aplicacion.reportes.diseno_esart"), nombre)
+    if nombre in {"REPORTES", "Reporte", "ReporteDesconocido", "generar_documento"}:
+        return getattr(import_module("aplicacion.reportes.comun"), nombre)
+    if nombre in {"datos_de_ejemplo", "main"}:
+        return getattr(import_module("aplicacion.reportes.ejemplos"), nombre)
+    raise AttributeError(nombre)
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    import sys
+
+    sys.exit(__getattr__("main")(sys.argv[1:]))
