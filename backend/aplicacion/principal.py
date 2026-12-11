@@ -25,6 +25,7 @@ from aplicacion.rutas.autenticacion import enrutador_autenticacion
 from aplicacion.rutas.consejo import enrutador_consejo
 from aplicacion.rutas.cursos import enrutador_cursos
 from aplicacion.rutas.estadisticas import enrutador_estadisticas
+from aplicacion.rutas.firma import enrutador_firma, enrutador_firma_movil
 from aplicacion.rutas.importaciones import enrutador as enrutador_importaciones
 from aplicacion.rutas.instructores import enrutador_instructores
 from aplicacion.rutas.integracion import enrutador_integracion, es_ruta_integracion
@@ -130,6 +131,8 @@ def crear_aplicacion() -> FastAPI:
     aplicacion.include_router(enrutador_revision_notas, prefix=PREFIJO_API)
     aplicacion.include_router(enrutador_consejo, prefix=PREFIJO_API)
     aplicacion.include_router(enrutador_personal, prefix=PREFIJO_API)
+    aplicacion.include_router(enrutador_firma, prefix=PREFIJO_API)
+    aplicacion.include_router(enrutador_firma_movil, prefix=PREFIJO_API)
     aplicacion.include_router(enrutador_totp, prefix=PREFIJO_API)
     aplicacion.include_router(enrutador_integracion, prefix=PREFIJO_API)
     aplicacion.include_router(enrutador_autenticacion, prefix="/api/v1")

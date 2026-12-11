@@ -219,9 +219,19 @@ async def test_usuario_con_varios_roles_se_informa_como_administrador(cliente_ap
     assert respuesta.json()["usuario"]["rol"] == "ADMINISTRADOR"
 
 
+# Decisión del usuario (2026-11-21): se informa si el usuario no existe o si la contraseña es incorrecta.
+# Cuenta inactiva o sin rol (con la contraseña correcta) conserva el error genérico de HU-06.
+CODIGO_Y_MENSAJE_POR_CASO = {
+    "contrasena_incorrecta": ("CONTRASENA_INCORRECTA", "La contraseña es incorrecta."),
+    "inexistente": ("USUARIO_NO_EXISTE", "El usuario no existe. Verifique el nombre de usuario."),
+    "inactivo": (ERROR_CREDENCIALES["error"]["codigo"], ERROR_CREDENCIALES["error"]["mensaje"]),
+    "sin_rol": (ERROR_CREDENCIALES["error"]["codigo"], ERROR_CREDENCIALES["error"]["mensaje"]),
+}
+
+
 @requiere_postgresql
 @pytest.mark.parametrize("caso", ["contrasena_incorrecta", "inexistente", "inactivo", "sin_rol"])
-async def test_login_fallido_da_siempre_el_mismo_error_y_no_crea_sesion(cliente_api, sesion_bd, caso):
+async def test_login_fallido_informa_el_motivo_y_no_crea_sesion(cliente_api, sesion_bd, caso):
     usuario = await crear_usuario(
         sesion_bd, activo=(caso != "inactivo"), roles=() if caso == "sin_rol" else ("USUARIO",)
     )
@@ -232,7 +242,9 @@ async def test_login_fallido_da_siempre_el_mismo_error_y_no_crea_sesion(cliente_
     respuesta = await iniciar_sesion(cliente_api, nombre, contrasena)
 
     assert respuesta.status_code == 401, caso
-    assert respuesta.json() == ERROR_CREDENCIALES
+    codigo, mensaje = CODIGO_Y_MENSAJE_POR_CASO[caso]
+    esperado = {**ERROR_CREDENCIALES["error"], "codigo": codigo, "mensaje": mensaje}
+    assert respuesta.json() == {"error": esperado}
     assert "set-cookie" not in respuesta.headers
     assert await sesion_bd.scalar(select(func.count()).select_from(SesionUsuario)) == sesiones_antes
 

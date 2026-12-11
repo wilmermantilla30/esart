@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 
+import { ToastService } from '../../compartido/toast/toast.service';
 import { InicioSesion } from './inicio-sesion';
 
 describe('InicioSesion', () => {
@@ -449,6 +450,39 @@ describe('InicioSesion', () => {
     expect(pagina.querySelector<HTMLInputElement>('#contrasena')!.value).toBe('');
     expect(navegarPorUrl).not.toHaveBeenCalled();
   });
+
+  for (const caso of [
+    { codigo: 'USUARIO_NO_EXISTE', mensaje: 'El usuario no existe. Verifique el nombre de usuario.', titulo: 'Usuario no encontrado' },
+    { codigo: 'CONTRASENA_INCORRECTA', mensaje: 'La contraseña es incorrecta.', titulo: 'Contraseña incorrecta' },
+  ]) {
+    it(`avisa con un toast: ${caso.titulo}`, async () => {
+      await crearPagina();
+      const toasts = TestBed.inject(ToastService);
+      escribir('#nombre-usuario', 'comandante.esart');
+      escribir('#contrasena', 'mala');
+      await enviar();
+
+      backend.expectOne('/api/auth/login').flush(
+        {
+          error: {
+            codigo: caso.codigo,
+            mensaje: caso.mensaje,
+            detalle: { captcha_requerido: false, acceso_temporalmente_restringido: false },
+          },
+        },
+        { status: 401, statusText: 'Unauthorized' },
+      );
+      await fixture.whenStable();
+
+      expect(toasts.toasts().map((t) => [t.titulo, t.mensaje, t.tipo])).toEqual([
+        [caso.titulo, caso.mensaje, 'error'],
+      ]);
+      // El aviso va en el toast; no se repite en el recuadro del formulario.
+      expect(pagina.textContent).not.toContain(caso.mensaje);
+      expect(pagina.querySelector<HTMLInputElement>('#contrasena')!.value).toBe('');
+      expect(navegarPorUrl).not.toHaveBeenCalled();
+    });
+  }
 
   it('muestra la hora de desbloqueo cuando la cuenta está bloqueada', async () => {
     await crearPagina();

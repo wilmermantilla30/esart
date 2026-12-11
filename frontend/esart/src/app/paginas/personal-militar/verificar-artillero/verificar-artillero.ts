@@ -5,6 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 
 import { InsigniaEstado } from '../../../compartido/insignia-estado/insignia-estado';
 import { guardarArchivo } from '../../../nucleo/descargas';
+import { SolicitudFirma } from './solicitud-firma';
 import { ErrorApi, leerErrorApi } from '../../../nucleo/modelos/error-api';
 import {
   DOCUMENTOS_ARTILLERO,
@@ -40,7 +41,13 @@ export function inicialesDeNombre(nombre: string): string {
  */
 @Component({
   selector: 'esart-verificar-artillero',
-  imports: [ReactiveFormsModule, NgTemplateOutlet, InsigniaEstado, HistorialAcademico],
+  imports: [
+    ReactiveFormsModule,
+    NgTemplateOutlet,
+    InsigniaEstado,
+    HistorialAcademico,
+    SolicitudFirma,
+  ],
   templateUrl: './verificar-artillero.html',
 })
 export class VerificarArtillero {
@@ -62,7 +69,12 @@ export class VerificarArtillero {
   protected readonly generando = signal(false);
   protected readonly errorDocumento = signal<string | null>(null);
   /** Cédula tal como se consultó: la del resultado puede venir enmascarada (****1234). */
-  private cedulaConsultada = '';
+  protected cedulaConsultada = '';
+  /** Ventana "Firmar desde el celular" (solo certificación y oficio remisorio). */
+  protected readonly firmandoEnCelular = signal(false);
+  protected readonly esFirmable = computed(() =>
+    ['CERTIFICACION', 'OFICIO_REMISORIO'].includes(this.tipoDocumento()),
+  );
 
   protected readonly obligatorios = computed(() =>
     (this.resultado()?.criterios ?? []).filter((c) => c.tipo === 'OBLIGATORIO'),

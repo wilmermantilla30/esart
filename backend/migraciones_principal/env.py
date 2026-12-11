@@ -15,14 +15,57 @@ target_metadata = BaseModelo.metadata
 
 
 def ejecutar(conexion):
-    if conexion.scalar(text("SELECT current_database()")) != "esart_db":
-        raise RuntimeError("Alembic operativo solo admite esart_db")
-    # La tabla de versiones vive en el esquema esart: en una base vacía hay que crearlo
-    # antes de que Alembic la cree (p0000 instala el resto de la estructura).
-    # PostgreSQL exige CREATE sobre la base antes de evaluar IF NOT EXISTS: si el esquema ya
-    # existe no se ejecuta, para que una base ya instalada no requiera ese privilegio.
-    if conexion.scalar(text("SELECT to_regnamespace('esart')")) is None:
-        conexion.execute(text("CREATE SCHEMA esart"))
+    # No se exige ENTORNO=desarrollo: el servidor de la escuela migra con su cuenta dueña.
+    # La protección es la base (esart_db), el servidor local y la cuenta (ver abajo).
+    identidad = conexion.execute(
+        text("""
+        SELECT current_database(), current_user, host(inet_server_addr()), r.rolsuper
+        FROM pg_roles r WHERE r.rolname=current_user
+    """)
+    ).one_or_none()
+    if identidad is None:
+        raise RuntimeError("No fue posible validar la cuenta migradora.")
+    base, usuario, servidor, superusuario = identidad
+    prueba_p0018 = os.environ.get("ESART_VALIDAR_P0018_COPIA") == "1"
+
+    bases_prueba_permitidas = {
+        "esart_db_p0018_restore_test",
+        "esart_ensayo",
+    }
+
+    base_permitida = base == "esart_db" or (prueba_p0018 and base in bases_prueba_permitidas)
+    # Dos cuentas válidas: esart_migrador sin superusuario (firma) o la dueña de la tabla de versiones
+    # de Alembic (esart_dueno en el servidor). En desarrollo se migra con postgres (superusuario local).
+    # En una base vacía (instalación con p0000) aún no hay tabla de versiones: vale la dueña de la base.
+    duena_versiones = conexion.scalar(
+        text("""
+        SELECT coalesce(
+            (SELECT tableowner FROM pg_tables WHERE schemaname = 'esart' AND tablename = 'alembic_version'),
+            (SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname = current_database()))
+    """)
+    )
+    # La cuenta de FastAPI nunca migra, aunque sea dueña de las tablas (pasa en bases locales viejas).
+    cuenta_permitida = usuario != "esart_aplicacion" and (
+        (usuario == "esart_migrador" and not superusuario) or usuario == duena_versiones or superusuario
+    )
+    if not base_permitida or not cuenta_permitida or servidor not in ("127.0.0.1", "::1"):
+        raise RuntimeError(
+            "Alembic requiere esart_db en PostgreSQL local con esart_migrador (no-superusuario) "
+            "o con la cuenta dueña de esart.alembic_version (o un superusuario local)."
+        )
+    # PostgreSQL exige CREATE sobre la base incluso con IF NOT EXISTS.
+    existe_esart = conexion.scalar(
+        text("SELECT EXISTS (SELECT FROM pg_catalog.pg_namespace WHERE nspname = 'esart')")
+    )
+    if not existe_esart:
+        puede_crear = conexion.scalar(
+            text("SELECT pg_catalog.has_database_privilege(current_database(), 'CREATE')")
+        )
+        if not puede_crear:
+            raise RuntimeError(
+                f"Falta el esquema esart en {base}. El rol {usuario} requiere CREATE sobre la base."
+            )
+        conexion.execute(text("CREATE SCHEMA IF NOT EXISTS esart"))
     context.configure(
         connection=conexion,
         target_metadata=target_metadata,

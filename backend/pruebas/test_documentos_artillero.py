@@ -184,6 +184,12 @@ def endpoint_simulado(monkeypatch):
         return []
 
     monkeypatch.setattr(verificacion.historial_academico, "historial", sin_historial)
+    configuracion = verificacion.obtener_configuracion()
+    monkeypatch.setattr(
+        verificacion,
+        "obtener_configuracion",
+        lambda: configuracion.model_copy(update={"documentos_persistencia_habilitada": False}),
+    )
     aplicacion.dependency_overrides[verificacion.puede_verificar] = lambda: 7
     aplicacion.dependency_overrides[obtener_sesion_base_datos] = lambda: None
     aplicacion.dependency_overrides[obtener_usuario_actual] = lambda: UsuarioAutenticado(
@@ -219,3 +225,28 @@ async def test_ruta_valida_la_opcion_y_lista_los_documentos(cliente_api, endpoin
     opciones = (await cliente_api.get("/api/verificar/documentos")).json()
     assert opciones == [{"codigo": c, "nombre": r.nombre} for c, r in REPORTES.items()]
     assert endpoint_simulado == []  # nada se audita si no se generó documento
+
+
+@pytest.mark.anyio
+async def test_error_de_pdf_devuelve_500_sin_datos_internos(endpoint_simulado, monkeypatch):
+    from httpx import ASGITransport, AsyncClient
+
+    from aplicacion.principal import aplicacion
+    from aplicacion.rutas import verificacion
+
+    def fallar(*_):
+        raise RuntimeError("detalle interno de renderizado")
+
+    monkeypatch.setattr(verificacion, "generar_documento", fallar)
+    transporte = ASGITransport(app=aplicacion, raise_app_exceptions=False)
+    try:
+        async with AsyncClient(transport=transporte, base_url="http://pruebas") as cliente:
+            respuesta = await cliente.get(
+                "/api/verificar/artillero/9950000021/documento", params={"tipo": "OFICIO_REMISORIO"}
+            )
+    finally:
+        aplicacion.dependency_overrides.clear()
+    assert respuesta.status_code == 500
+    assert respuesta.json()["error"]["codigo"] == "ERROR_INTERNO"
+    assert "detalle interno" not in respuesta.text
+    assert endpoint_simulado == []
