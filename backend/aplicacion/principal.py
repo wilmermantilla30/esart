@@ -6,15 +6,17 @@ Arranque local (desde la carpeta backend/):
 """
 
 import logging
+import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from sqlalchemy.exc import InterfaceError, OperationalError
 
 from aplicacion import VERSION_APLICACION
 from aplicacion.base_datos.sesion import cerrar_motor_base_datos
 from aplicacion.configuracion import obtener_configuracion
-from aplicacion.nucleo.errores import registrar_manejadores_errores
+from aplicacion.nucleo.errores import construir_respuesta_error, registrar_manejadores_errores
 from aplicacion.nucleo.front_estatico import registrar_cabeceras_seguridad, registrar_front
 from aplicacion.nucleo.registro import configurar_registro
 from aplicacion.rutas.acciones_seguras import enrutador as enrutador_acciones
@@ -25,6 +27,7 @@ from aplicacion.rutas.cursos import enrutador_cursos
 from aplicacion.rutas.estadisticas import enrutador_estadisticas
 from aplicacion.rutas.importaciones import enrutador as enrutador_importaciones
 from aplicacion.rutas.instructores import enrutador_instructores
+from aplicacion.rutas.integracion import enrutador_integracion, es_ruta_integracion
 from aplicacion.rutas.notas import enrutador_notas
 from aplicacion.rutas.parametros import enrutador_parametros
 from aplicacion.rutas.personal import enrutador_personal
@@ -33,6 +36,7 @@ from aplicacion.rutas.salud import enrutador_salud
 from aplicacion.rutas.totp import enrutador as enrutador_totp
 from aplicacion.rutas.unidades import enrutador as enrutador_catalogos
 from aplicacion.rutas.verificacion import enrutador_verificacion
+from aplicacion.seguridad.integracion import VERSION_CONTRATO
 
 registrador = logging.getLogger(__name__)
 
@@ -93,6 +97,25 @@ def crear_aplicacion() -> FastAPI:
             respuesta.headers["Pragma"] = "no-cache"
         return respuesta
 
+    @aplicacion.middleware("http")
+    async def cabeceras_integracion(request, call_next):
+        """
+        API de integración (INT-01): versión del contrato, id de petición y no-store en toda
+        respuesta; si la base de datos no responde, 503 SERVICIO_NO_DISPONIBLE (no 500).
+        """
+        if not es_ruta_integracion(request.url.path):
+            return await call_next(request)
+        try:
+            respuesta = await call_next(request)
+        except (OperationalError, InterfaceError, OSError, TimeoutError):
+            respuesta = construir_respuesta_error(
+                503, "SERVICIO_NO_DISPONIBLE", "ESART no puede atender la consulta en este momento."
+            )
+        respuesta.headers["X-Contrato-Version"] = VERSION_CONTRATO
+        respuesta.headers["X-Id-Peticion"] = getattr(request.state, "id_peticion", None) or str(uuid.uuid4())
+        respuesta.headers["Cache-Control"] = "no-store"
+        return respuesta
+
     aplicacion.include_router(enrutador_salud, prefix=PREFIJO_API)
     aplicacion.include_router(enrutador_autenticacion, prefix=PREFIJO_API)
     aplicacion.include_router(enrutador_catalogos, prefix=PREFIJO_API)
@@ -108,6 +131,7 @@ def crear_aplicacion() -> FastAPI:
     aplicacion.include_router(enrutador_consejo, prefix=PREFIJO_API)
     aplicacion.include_router(enrutador_personal, prefix=PREFIJO_API)
     aplicacion.include_router(enrutador_totp, prefix=PREFIJO_API)
+    aplicacion.include_router(enrutador_integracion, prefix=PREFIJO_API)
     aplicacion.include_router(enrutador_autenticacion, prefix="/api/v1")
     aplicacion.include_router(enrutador_totp, prefix="/api/v1")
     aplicacion.include_router(enrutador_acciones, prefix=PREFIJO_API)

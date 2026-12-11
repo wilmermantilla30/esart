@@ -82,6 +82,10 @@ class Configuracion(BaseSettings):
     # (en desarrollo el front corre aparte con "npm start").
     ruta_front: Path | None = RUTA_FRONT_POR_DEFECTO
 
+    # --- API de integración con sistemas externos (INT-01) ---
+    # La llave de sistema a sistema solo se acepta por HTTPS (contrato de integración §2.1).
+    integracion_exige_https: bool = True
+
     # --- Administrador inicial ---
     admin_usuario: str = Field(min_length=3, max_length=60)
     admin_hash_contrasena: SecretStr
@@ -129,6 +133,10 @@ class Configuracion(BaseSettings):
         # En producción la cookie de sesión solo puede viajar por HTTPS.
         if self.es_produccion and not self.cookie_segura:
             raise ValueError("En producción COOKIE_SEGURA debe ser true.")
+
+        # En producción la llave de integración nunca puede viajar sin cifrar.
+        if self.es_produccion and not self.integracion_exige_https:
+            raise ValueError("En producción INTEGRACION_EXIGE_HTTPS debe ser true.")
 
         validar_url_base_datos(url_base_datos, self.entorno)
 
