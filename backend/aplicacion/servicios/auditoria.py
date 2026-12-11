@@ -66,6 +66,12 @@ CONSEJO_DECISION_REGISTRADA = "CONSEJO_DECISION_REGISTRADA"
 CURSO_CERRADO = "CURSO_CERRADO"
 # Cierre de las sesiones de un usuario desde Gestión de usuarios (migración p0027, S2-04).
 SESIONES_CERRADAS = "SESIONES_CERRADAS"
+# API de integración con sistemas externos (migración p0028, INT-01).
+INTEGRACION_VERIFICACION = "INTEGRACION_VERIFICACION"
+INTEGRACION_BUSQUEDA_PADRON = "INTEGRACION_BUSQUEDA_PADRON"
+INTEGRACION_REVISION_PADRON = "INTEGRACION_REVISION_PADRON"
+INTEGRACION_DISPAROS = "INTEGRACION_DISPAROS"
+INTEGRACION_ACCESO_DENEGADO = "INTEGRACION_ACCESO_DENEGADO"
 
 # Fragmentos de clave que jamás pueden aparecer en el detalle de un evento.
 FRAGMENTOS_PROHIBIDOS = ("contrasena", "password", "token", "hash", "secreto", "clave", "captcha_respuesta")
