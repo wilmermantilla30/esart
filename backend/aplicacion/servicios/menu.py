@@ -3,8 +3,9 @@ Menú del usuario para el front (sidebar y pestañas), a partir de sus permisos 
 
 - Primer nivel: componentes padre con ruta a los que el usuario puede acceder (sidebar).
 - Segundo nivel: sus hijos accesibles (pestañas dentro del módulo).
-- Los componentes sin ruta (por ejemplo VER_DOCUMENTO_COMPLETO) no son menú: van solo
-  en la lista de permisos.
+- Los componentes sin ruta (por ejemplo VER_DOCUMENTO_COMPLETO o FIRMA_DOCUMENTOS) no son menú:
+  van en la lista de permisos y, con sus operaciones, en `operaciones` y en `especiales` (el front
+  decide con ellas si muestra, por ejemplo, el formulario para autorizar firmantes).
 - Excepción (S2-09): un permiso especial (sin ruta) que es hijo de un módulo da entrada a ese
   módulo aunque el usuario no tenga el padre. Ejemplo: MALLAS_CURRICULARES abre Parámetros y
   allí el usuario ve solo la pestaña de mallas.
@@ -46,6 +47,8 @@ class MenuYPermisos:
     # Operaciones de cada componente accesible, también de los que no son menú (S2-09): el front
     # decide con esto qué botones mostrar, por ejemplo en la pestaña de mallas curriculares.
     operaciones: dict[str, list[str]] = field(default_factory=dict)
+    # Permisos especiales (sin ruta) con sus operaciones: {"FIRMA_DOCUMENTOS": ["crear", "leer"]}.
+    especiales: dict[str, list[str]] = field(default_factory=dict)
 
 
 def _a_elemento(permiso: PermisoEfectivo) -> ElementoMenu:
@@ -71,10 +74,13 @@ def construir_menu(permisos_efectivos: list[PermisoEfectivo]) -> MenuYPermisos:
         # Un hijo solo aparece si también puede entrar al módulo padre.
         if permiso.codigo_padre in padres and permiso.ruta_angular:
             padres[permiso.codigo_padre].hijos.append(_a_elemento(permiso))
+    operaciones = {p.codigo: _a_elemento(p).operaciones for p in accesibles}
     return MenuYPermisos(
         menu=list(padres.values()),
         permisos=[p.codigo for p in accesibles],
-        operaciones={p.codigo: _a_elemento(p).operaciones for p in accesibles},
+        operaciones=operaciones,
+        # Compatibilidad con /auth/yo `permisos_especiales` (firma): solo los que no tienen ruta.
+        especiales={p.codigo: operaciones[p.codigo] for p in accesibles if not p.ruta_angular},
     )
 
 

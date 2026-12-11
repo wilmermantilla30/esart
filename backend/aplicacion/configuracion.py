@@ -81,6 +81,19 @@ class Configuracion(BaseSettings):
     # Carpeta del Angular compilado que sirve FastAPI. Si no existe, se sirve solo la API
     # (en desarrollo el front corre aparte con "npm start").
     ruta_front: Path | None = RUTA_FRONT_POR_DEFECTO
+    # La persistencia documental se activa solo despues de aplicar p0018 en desarrollo.
+    # En produccion se exige una ruta privada administrada fuera del despliegue web.
+    documentos_persistencia_habilitada: bool = False
+    directorio_documentos_privados: Path = (
+        Path(__file__).resolve().parents[1] / "almacen_privado" / "documentos"
+    )
+    # Firma desde el celular: dirección que abre el QR (la del PC en la red WiFi, p. ej.
+    # http://192.168.1.50:4200). Sin valor, el front usa su propia dirección y avisa si es localhost.
+    url_base_firma_movil: str | None = None
+
+    # --- API de integración con sistemas externos (INT-01) ---
+    # La llave de sistema a sistema solo se acepta por HTTPS (contrato de integración §2.1).
+    integracion_exige_https: bool = True
 
     # --- Administrador inicial ---
     admin_usuario: str = Field(min_length=3, max_length=60)
@@ -130,7 +143,24 @@ class Configuracion(BaseSettings):
         if self.es_produccion and not self.cookie_segura:
             raise ValueError("En producción COOKIE_SEGURA debe ser true.")
 
+        # En producción la llave de integración nunca puede viajar sin cifrar.
+        if self.es_produccion and not self.integracion_exige_https:
+            raise ValueError("En producción INTEGRACION_EXIGE_HTTPS debe ser true.")
+
         validar_url_base_datos(url_base_datos, self.entorno)
+
+        if self.documentos_persistencia_habilitada and self.es_produccion:
+            if "directorio_documentos_privados" not in self.model_fields_set:
+                raise ValueError(
+                    "En produccion defina DIRECTORIO_DOCUMENTOS_PRIVADOS fuera del directorio web."
+                )
+        if self.documentos_persistencia_habilitada:
+            ruta_documentos = self.directorio_documentos_privados.resolve()
+            es_publica = any(
+                parte.lower() in {"frontend", "static", "public", "dist"} for parte in ruta_documentos.parts
+            )
+            if es_publica:
+                raise ValueError("DIRECTORIO_DOCUMENTOS_PRIVADOS no puede estar en una ruta publica.")
 
         return self
 

@@ -86,7 +86,10 @@ export class SesionService {
       }
       return undefined;
     };
-    return buscar(this.menuActual() ?? [])?.operaciones.includes(operacion) ?? false;
+    const enMenu = buscar(this.menuActual() ?? []);
+    // Los permisos especiales (FIRMA_DOCUMENTOS…) ya vienen en operacionesActuales, junto con
+    // `permisos_especiales` de /auth/yo.
+    return enMenu?.operaciones.includes(operacion) ?? false;
   }
 
   /**
@@ -245,7 +248,10 @@ export class SesionService {
         });
         this.menuActual.set(respuesta.menu ?? []);
         this.permisosActuales.set(new Set(respuesta.permisos ?? []));
-        this.operacionesActuales.set(respuesta.operaciones ?? {});
+        this.operacionesActuales.set({
+          ...respuesta.permisos_especiales,
+          ...respuesta.operaciones,
+        });
       }),
       map(() => true),
       catchError(() => {

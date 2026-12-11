@@ -12,6 +12,36 @@ from aplicacion.seguridad.captcha import CaptchaNoDisponible
 from aplicacion.servicios import seguridad_login as seguridad
 
 
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("codigo_publico", "codigo", "fragmento"),
+    [
+        ("USUARIO_NO_EXISTE", "USUARIO_NO_EXISTE", "no existe"),
+        ("CONTRASENA_INCORRECTA", "CONTRASENA_INCORRECTA", "contraseña es incorrecta"),
+        (None, "CREDENCIALES_INVALIDAS", "No fue posible iniciar sesión"),
+    ],
+)
+async def test_rechazo_informa_el_motivo_sin_cambiar_contador_ni_auditoria(codigo_publico, codigo, fragmento):
+    ahora = datetime(2026, 11, 15, tzinfo=UTC)
+    estado = SimpleNamespace(intentos_fallidos_consecutivos=0, bloqueado_hasta=None)
+    contexto = seguridad.ContextoIntento("a" * 64, None, ahora, estado=estado)
+    sesion = MagicMock(flush=AsyncMock(), commit=AsyncMock(), execute=AsyncMock())
+    sesion.add.side_effect = lambda obj: (
+        setattr(obj, "id", 1) if isinstance(obj, IntentoInicioSesion) else None
+    )
+    with pytest.raises(ErrorAplicacion) as error:
+        await seguridad.rechazar(sesion, contexto, "CREDENCIALES_INVALIDAS", codigo_publico=codigo_publico)
+    assert (error.value.estado_http, error.value.codigo) == (401, codigo)
+    assert fragmento in error.value.mensaje
+    # El contador de intentos y el captcha funcionan igual que antes.
+    assert estado.intentos_fallidos_consecutivos == 1
+    assert error.value.detalle["captcha_requerido"] is False
+    # La auditoría guarda el motivo interno, no el texto que ve el usuario.
+    agregados = [llamada.args[0] for llamada in sesion.add.call_args_list]
+    registro = next(a for a in agregados if isinstance(a, IntentoInicioSesion))
+    assert registro.motivo_fallo == "CREDENCIALES_INVALIDAS"
+
+
 @pytest.mark.parametrize("fallos", range(7))
 @pytest.mark.anyio
 async def test_fallos_y_transicion_bloqueo(fallos):
