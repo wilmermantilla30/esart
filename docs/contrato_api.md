@@ -56,6 +56,7 @@ Todas las respuestas de error tienen esta forma, para que el front tenga **un so
 |---|---|---|
 | 400 | `CAPTCHA_INVALIDO` | Pedir un captcha nuevo y mostrar el mensaje |
 | 401 | `CREDENCIALES_INVALIDAS` | Mensaje genérico. Si `detalle.requiere_captcha = true`, mostrar el captcha |
+| 401 | `USUARIO_NO_EXISTE` / `CONTRASENA_INCORRECTA` | Login: el usuario no existe / la contraseña es incorrecta (el front lo muestra en un toast). Mismo `detalle` de captcha y restricción. Decisión del 2026-11-21: riesgo de enumeración de usuarios aceptado, mitigado por captcha (3 fallos) y bloqueo (7). `CREDENCIALES_INVALIDAS` queda para cuenta inactiva o sin rol |
 | 401 | `CAPTCHA_REQUERIDO` | Mostrar el captcha |
 | 401 | `SESION_EXPIRADA` / `NO_AUTENTICADO` | Limpiar la pantalla y redirigir al login con el aviso "Su sesión expiró por inactividad" |
 | 403 | `SIN_PERMISO` | Mostrar "No tiene permiso para esta acción" (no redirigir) |
@@ -113,7 +114,7 @@ Sin autenticación. Genera un captcha nuevo de un solo uso (vence en 5 minutos).
 lo sea, toda ruta responde **403** `CAMBIO_CONTRASENA_REQUERIDO`, salvo `/auth/yo`,
 `/auth/cambiar-contrasena` y `/auth/cerrar-sesion`; el front lleva a "Cambiar contraseña".
 
-Errores posibles: `CREDENCIALES_INVALIDAS`, `CAPTCHA_REQUERIDO`, `CAPTCHA_INVALIDO`, `USUARIO_BLOQUEADO`, `DEMASIADOS_INTENTOS`.
+Errores posibles: `USUARIO_NO_EXISTE`, `CONTRASENA_INCORRECTA`, `CREDENCIALES_INVALIDAS`, `CAPTCHA_REQUERIDO`, `CAPTCHA_INVALIDO`, `USUARIO_BLOQUEADO`, `DEMASIADOS_INTENTOS`.
 
 ### `GET /api/auth/yo`
 Datos del usuario en sesión. El front lo llama al cargar cada página para **armar el menú según permisos**.
@@ -592,6 +593,19 @@ malla: su nota entra a la nota final (§5j).
     repetir; puntajes > 0 con hasta 4 decimales que suman 5,00 al redondear (**422** `DATOS_INVALIDOS`); iguales **422**
     `SIN_CAMBIOS`; versión vieja **409** `PARAMETROS_DESACTUALIZADOS`. Los ítems que no vienen quedan inactivos (las entregas
     anteriores los conservan). Auditoría `PARAMETROS_ACTUALIZADOS` con `cambios.FASE_CAMPANA_CAPINTE` (anterior y nuevo).
+## 5l. Firma desde el celular
+
+Rúbrica dibujada en el celular + TOTP del firmante autorizado; detalle en `ESART_FIRMA_MOVIL.md`.
+PC (sesión + CSRF): `GET /api/firma/firmantes?tipo=`, `POST /api/firma/solicitudes`, `GET /api/firma/solicitudes/{id}`,
+`GET|POST /api/firma/autorizaciones` (FIRMA_DOCUMENTOS). Celular (sin sesión, token de un solo uso del QR):
+`GET /api/firma-movil/{token}`, `GET /api/firma-movil/{token}/pdf`, `POST /api/firma-movil/{token}/firmar`
+`{rubrica_png}` → `{estado: "RECIBIDA"}`.
+El estado de la solicitud incluye `rubrica_recibida` y `puede_ubicar`. La primera señal
+distingue la recepción del trazo de la apertura del QR y la segunda permite abrir automáticamente el
+asistente en la sesión del firmante asignado.
+El firmante autenticado recibe la rúbrica en `GET /api/firma/solicitudes/{id}/web`, confirma su posición en
+`POST /api/firma/solicitudes/{id}/ubicacion` y aprueba la firma en `POST /api/firma/solicitudes/{id}/firmar`
+con `{confirmacion, codigo_totp, acepto}`. Migraciones p0029 + p0030 (antes p0018 + p0019 en la rama Firma-digital).
 
 ---
 
@@ -643,3 +657,5 @@ El front es **Angular** (detalle en `frontend/README.md`).
 | 0.24 | 2026-11-27 | S2-16: §5k fase de campaña del CAPINTE por ítems (plantilla del comandante, nota = suma de puntajes aprobados) e ítems editables en Parámetros con TOTP. Migración p0026 |
 | 0.25 | 2026-11-27 | S2-17: §3 `historial_academico` en la verificación (notas por materia, nota final y puesto) y sección en la Certificación PDF |
 | 0.26 | 2026-12-03 | S2-04: §5b `POST /administracion/usuarios/{id}/cerrar-sesiones` y `sesiones_abiertas` en la lista de usuarios; acción de auditoría `SESIONES_CERRADAS`. Migración p0027 |
+| 0.27 | 2026-12-07 | §5l firma desde el celular (rúbrica + TOTP) para certificación y oficio; restablecer TOTP desde administración. Migraciones p0028–p0030 |
+| 0.28 | 2026-12-07 | §1.2/§2 login: códigos `USUARIO_NO_EXISTE` y `CONTRASENA_INCORRECTA` (toast en el front) |

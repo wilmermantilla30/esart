@@ -1,6 +1,7 @@
 """Contrato real auditado y protección HTTP. No crea registros ni abre otra base."""
 
 import json
+import runpy
 from pathlib import Path
 
 import pytest
@@ -114,7 +115,11 @@ def test_relaciones_bigint_y_usuarios_sin_rol_id_inventado():
 
 def test_historial_operativo_unico_y_sin_stamp():
     script = ScriptDirectory.from_config(Config(str(RAIZ / "alembic.ini")))
-    assert script.get_heads() == ["p0028_integracion_vulcano"]
+    assert script.get_heads() == ["p0031_firma_movil"]
+    # Firma digital (rama Firma-digital-correcion) va después de la integración con Vulcano.
+    assert script.get_revision("p0031_firma_movil").down_revision == "p0030_firma_documental"
+    assert script.get_revision("p0030_firma_documental").down_revision == "p0029_restablecer_totp_admin"
+    assert script.get_revision("p0029_restablecer_totp_admin").down_revision == "p0028_integracion_vulcano"
     assert script.get_revision("p0028_integracion_vulcano").down_revision == "p0027_cerrar_sesiones"
     assert script.get_revision("p0027_cerrar_sesiones").down_revision == "p0026_campana_capinte"
     assert script.get_revision("p0026_campana_capinte").down_revision == "p0025_resultados_curso"
@@ -153,6 +158,14 @@ def test_historial_operativo_unico_y_sin_stamp():
     assert historico.get_heads() == ["0002"]
 
 
+def test_p0029_conserva_todas_las_acciones_de_auditoria_de_p0028():
+    directorio = RAIZ / "migraciones_principal" / "versions"
+    p0028 = runpy.run_path(str(directorio / "p0028_integracion_vulcano.py"))
+    p0029 = runpy.run_path(str(directorio / "p0029_restablecer_totp_admin.py"))
+    acciones_p0028 = set(p0028["ACCIONES_ANTERIORES"] + p0028["ACCIONES_NUEVAS"])
+    assert set(p0029["ACCIONES"]) == acciones_p0028 | {"TOTP_RESTABLECIDO"}
+
+
 def test_tls_no_se_degrada_para_servidores_remotos():
     assert opciones_tls_local("postgresql+asyncpg://127.0.0.1/esart_db") == {"ssl": False}
     assert opciones_tls_local("postgresql+asyncpg://servidor/esart_db") == {}
@@ -174,3 +187,10 @@ def test_tls_no_se_degrada_para_servidores_remotos():
 async def test_catalogos_no_omiten_autenticacion(cliente_api, ruta):
     respuesta = await cliente_api.get("/api/catalogos/" + ruta)
     assert respuesta.status_code == 401
+
+
+def test_identificadores_de_revision_caben_en_alembic_version():
+    """p0016 amplía alembic_version.version_num a varchar(64); un id más largo fallaría en el upgrade."""
+    script = ScriptDirectory.from_config(Config(str(RAIZ / "alembic.ini")))
+    largos = [r.revision for r in script.walk_revisions() if len(r.revision) > 64]
+    assert largos == []

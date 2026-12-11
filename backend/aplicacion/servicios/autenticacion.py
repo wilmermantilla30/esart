@@ -203,13 +203,20 @@ async def iniciar_sesion(
     if usuario is None or not usuario.contrasena_hash:
         # Se gasta el mismo tiempo que una verificación real (ver contrasenas.py).
         await asyncio.to_thread(gastar_tiempo_de_verificacion)
-        await seguridad_login.rechazar(sesion, contexto, "CREDENCIALES_INVALIDAS")
+        await seguridad_login.rechazar(
+            sesion, contexto, "CREDENCIALES_INVALIDAS", codigo_publico="USUARIO_NO_EXISTE"
+        )
 
     # La contraseña se verifica SIEMPRE antes de mirar si el usuario está activo o tiene
     # rol: si se revisara antes, la diferencia de tiempo revelaría esas cuentas.
     contrasena_correcta = await asyncio.to_thread(verificar_contrasena, contrasena, usuario.contrasena_hash)
     rol = await obtener_codigo_rol(sesion, usuario.id) if contrasena_correcta else None
-    if not contrasena_correcta or not usuario.activo or rol is None:
+    if not contrasena_correcta:
+        await seguridad_login.rechazar(
+            sesion, contexto, "CREDENCIALES_INVALIDAS", codigo_publico="CONTRASENA_INCORRECTA"
+        )
+    if not usuario.activo or rol is None:
+        # Contraseña correcta pero cuenta inactiva o sin rol: mensaje genérico (sin cambios).
         await seguridad_login.rechazar(sesion, contexto, "CREDENCIALES_INVALIDAS")
 
     from aplicacion.servicios.totp import TotpService

@@ -87,7 +87,25 @@ async def registrar(
         )
 
 
-async def rechazar(sesion: AsyncSession, c: ContextoIntento, motivo: str, *, contar: bool = True) -> None:
+# Respuesta al usuario cuando las credenciales fallan. Por decisión del usuario (2026-11-21) se indica
+# si el usuario no existe o si la contraseña es incorrecta. RIESGO ACEPTADO: permite averiguar qué
+# usuarios existen (enumeración); lo mitigan el captcha tras 3 fallos y el bloqueo a los 7.
+# El motivo guardado en la auditoría sigue siendo CREDENCIALES_INVALIDAS.
+MENSAJES_CREDENCIALES = {
+    "USUARIO_NO_EXISTE": "El usuario no existe. Verifique el nombre de usuario.",
+    "CONTRASENA_INCORRECTA": "La contraseña es incorrecta.",
+}
+MENSAJE_CREDENCIALES_GENERICO = "No fue posible iniciar sesión. Compruebe los datos o inténtelo más tarde."
+
+
+async def rechazar(
+    sesion: AsyncSession,
+    c: ContextoIntento,
+    motivo: str,
+    *,
+    contar: bool = True,
+    codigo_publico: str | None = None,
+) -> None:
     estado = c.estado
     if contar:
         estado.intentos_fallidos_consecutivos = min(7, estado.intentos_fallidos_consecutivos + 1)
@@ -155,14 +173,16 @@ async def rechazar(sesion: AsyncSession, c: ContextoIntento, motivo: str, *, con
             "por múltiples intentos fallidos de inicio de sesión.",
             detalle,
         )
-    raise ErrorAplicacion(
-        401,
-        "CAPTCHA_INVALIDO" if motivo == "CAPTCHA_INVALIDO" else "CREDENCIALES_INVALIDAS",
-        "El CAPTCHA no es válido o ha expirado. La contraseña no se comprobó. Solicite un código nuevo."
-        if motivo == "CAPTCHA_INVALIDO"
-        else "No fue posible iniciar sesión. Compruebe los datos o inténtelo más tarde.",
-        detalle,
-    )
+    if motivo == "CAPTCHA_INVALIDO":
+        codigo = "CAPTCHA_INVALIDO"
+        mensaje = (
+            "El CAPTCHA no es válido o ha expirado. La contraseña no se comprobó. Solicite un código nuevo."
+        )
+    elif codigo_publico in MENSAJES_CREDENCIALES:
+        codigo, mensaje = codigo_publico, MENSAJES_CREDENCIALES[codigo_publico]
+    else:
+        codigo, mensaje = "CREDENCIALES_INVALIDAS", MENSAJE_CREDENCIALES_GENERICO
+    raise ErrorAplicacion(401, codigo, mensaje, detalle)
 
 
 async def preparar(
